@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="kn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f4c45">
+  <meta name="description" content="ASHA Vaani – speak the visit, the record writes itself. Voice-first visit recorder for ASHA health workers in Kannada, Hindi and English.">
+  <title>ASHA Vaani</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="12" y="4" width="8" height="15" rx="4"/><path d="M8 15a8 8 0 0 0 16 0M16 23v5M11 28h10" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <div><strong>ASHA Vaani</strong><small id="ashaLine"></small></div>
+    </div>
+    <div class="top-actions">
+      <span id="syncBadge" class="badge" role="status"></span>
+      <select id="langSel" aria-label="Language">
+        <option value="kn">ಕನ್ನಡ</option><option value="hi">हिंदी</option><option value="en">English</option>
+      </select>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button data-view="home" class="active" id="tabHome"></button>
+    <button data-view="anm" id="tabAnm"></button>
+    <button data-view="report" id="tabReport"></button>
+  </nav>
+
+  <main>
+    <!-- ASHA home -->
+    <section id="view-home" class="view narrow">
+      <div id="engineNote" class="note" hidden></div>
+      <div class="hello">
+        <h1 id="helloText"></h1>
+        <button id="startDay" class="btn btn-soft">🔊 <span></span></button>
+      </div>
+      <div class="mic-wrap">
+        <button id="micHome" class="mic" aria-label="Record a visit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <p id="micHomeLabel" class="mic-label"></p>
+        <p id="homeHeard" class="heard"></p>
+      </div>
+      <h2 id="dueTitle"></h2>
+      <ul id="dueList" class="cards"></ul>
+      <h2 id="recentTitle">✓</h2>
+      <ul id="recentList" class="cards compact"></ul>
+      <div class="settings">
+        <label><input type="checkbox" id="muteChk"> 🔇 Mute voice</label>
+        <label><input type="checkbox" id="offlineChk"> 📴 Simulate no network</label>
+        <button id="resetBtn" class="link">Reset demo data (clears all visits)</button>
+      </div>
+    </section>
+
+    <!-- Visit conversation -->
+    <section id="view-visit" class="view narrow" hidden>
+      <div id="personChip" class="person-chip" hidden></div>
+      <div class="bubble" id="appSays" aria-live="polite"></div>
+      <div class="transcript" id="liveText" aria-live="polite"></div>
+      <div class="mic-wrap">
+        <button id="micVisit" class="mic small" aria-label="Speak">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <p id="micState" class="mic-label"></p>
+        <div class="level"><span id="levelBar"></span></div>
+      </div>
+      <div id="manual" class="manual" hidden></div>
+      <details id="typeBox" class="typebox">
+        <summary>⌨️ <span id="typeLabel"></span></summary>
+        <textarea id="typeText" rows="3"></textarea>
+        <div class="samples" id="samples"></div>
+        <button id="typeSend" class="btn"></button>
+      </details>
+      <div id="dangerCard" class="danger" hidden></div>
+      <div id="formCard" class="form"></div>
+      <div id="doneRow" class="row" hidden>
+        <button id="newVisitBtn" class="btn"></button>
+        <button id="homeBtn" class="btn btn-soft"></button>
+      </div>
+      <button id="cancelVisit" class="link center"></button>
+    </section>
+
+    <!-- ANM dashboard -->
+    <section id="view-anm" class="view wide" hidden>
+      <div class="view-head">
+        <h1>ANM dashboard</h1>
+        <p class="muted">PHC Hosahalli, Mysuru · alerts from ASHA workers, newest first</p>
+      </div>
+      <div class="stats" id="anmStats"></div>
+      <h2>🔴 Danger alerts</h2>
+      <div id="anmAlerts" class="alert-list"></div>
+      <h2>All synced visits</h2>
+      <div id="anmVisits" class="table-wrap"></div>
+    </section>
+
+    <!-- Monthly report -->
+    <section id="view-report" class="view wide" hidden>
+      <div class="view-head">
+        <h1>Monthly report</h1>
+        <p class="muted">Counted automatically from spoken visit records. No register to fill.</p>
+        <input type="month" id="repMonth">
+      </div>
+      <div class="stats big" id="repGrid"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="/js/seed.js"></script>
+  <script src="/js/parser.js"></script>
+  <script src="/js/rules.js"></script>
+  <script src="/js/lang.js"></script>
+  <script src="/js/speech.js"></script>
+  <script src="/js/store.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+{ "name": "ASHA Vaani", "short_name": "ASHA Vaani", "start_url": "/", "display": "standalone",
+  "background_color": "#f6f3ec", "theme_color": "#0f4c45",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }

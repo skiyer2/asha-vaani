@@ -1,0 +1,512 @@
+/*
+ * ASHA Vaani – speech understanding for Kannada, Hindi and English (and any mix).
+ * Turns a spoken visit description into structured register fields.
+ * Pure functions: runs in the browser (window.AV.parser) and in Node (tests, server).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.AV = root.AV || {}; root.AV.parser = api; }
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // ---------------------------------------------------------------- numbers
+  const ONES = {
+    one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+    ondu: 1, eradu: 2, mooru: 3, muru: 3, naalku: 4, nalku: 4, aidu: 5, aaru: 6, elu: 7, yelu: 7, entu: 8, yentu: 8, ombattu: 9,
+    'ಒಂದು': 1, 'ಎರಡು': 2, 'ಮೂರು': 3, 'ನಾಲ್ಕು': 4, 'ಐದು': 5, 'ಆರು': 6, 'ಏಳು': 7, 'ಎಂಟು': 8, 'ಒಂಬತ್ತು': 9,
+    ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhah: 6, chhe: 6, saat: 7, aath: 8, nau: 9,
+    'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'छः': 6, 'छे': 6, 'सात': 7, 'आठ': 8, 'नौ': 9
+  };
+  const TENS = {
+    ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+    twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+    hattu: 10, hannondu: 11, hanneradu: 12, hadimooru: 13, hadinaalku: 14, hadinaidu: 15, hadinaaru: 16, hadinelu: 17, hadinentu: 18, hattombattu: 19,
+    ippattu: 20, moovattu: 30, muvattu: 30, nalavattu: 40, nalvattu: 40, aivattu: 50, ivattu: 50, aravattu: 60,
+    eppattu: 70, embattu: 80, tombattu: 90, thombattu: 90,
+    'ಹತ್ತು': 10, 'ಹನ್ನೊಂದು': 11, 'ಹನ್ನೆರಡು': 12, 'ಹದಿಮೂರು': 13, 'ಹದಿನಾಲ್ಕು': 14, 'ಹದಿನೈದು': 15, 'ಹದಿನಾರು': 16,
+    'ಹದಿನೇಳು': 17, 'ಹದಿನೆಂಟು': 18, 'ಹತ್ತೊಂಬತ್ತು': 19,
+    'ಇಪ್ಪತ್ತು': 20, 'ಮೂವತ್ತು': 30, 'ನಲವತ್ತು': 40, 'ನಲ್ವತ್ತು': 40, 'ಐವತ್ತು': 50, 'ಅರವತ್ತು': 60, 'ಎಪ್ಪತ್ತು': 70, 'ಎಂಬತ್ತು': 80, 'ತೊಂಬತ್ತು': 90,
+    das: 10, gyarah: 11, barah: 12, terah: 13, chaudah: 14, pandrah: 15, solah: 16, satrah: 17, atharah: 18, unnis: 19,
+    bees: 20, tees: 30, chalis: 40, chaalis: 40, pachas: 50, pachaas: 50, sattar: 70, assi: 80, nabbe: 90,
+    'दस': 10, 'ग्यारह': 11, 'बारह': 12, 'तेरह': 13, 'चौदह': 14, 'पंद्रह': 15, 'सोलह': 16, 'सत्रह': 17, 'अठारह': 18, 'उन्नीस': 19,
+    'बीस': 20, 'तीस': 30, 'चालीस': 40, 'पचास': 50, 'साठ': 60, 'सत्तर': 70, 'अस्सी': 80, 'नब्बे': 90
+  };
+  const HUNDREDS = {
+    hundred: 100, nooru: 100, noora: 100, nuru: 100, 'ನೂರು': 100, 'ನೂರ': 100, sau: 100, 'सौ': 100,
+    innooru: 200, 'ಇನ್ನೂರು': 200, munnooru: 300, 'ಮುನ್ನೂರು': 300
+  };
+  const FRACT = { dedh: 1.5, 'डेढ़': 1.5, 'डेढ': 1.5, dhai: 2.5, 'ढाई': 2.5 };
+
+  /** Replace spoken number words (any of the three languages) with digits. */
+  function wordsToDigits(text) {
+    const out = [];
+    let cur = null, kind = null, hasHundred = false, frac = null;
+    const flush = () => {
+      if (frac) { out.push(frac.word); frac = null; }
+      if (cur !== null) out.push(String(cur));
+      cur = null; kind = null; hasHundred = false;
+    };
+    for (const t of text.split(' ')) {
+      if (!t) continue;
+      if (FRACT[t] !== undefined) { flush(); frac = { v: FRACT[t], word: t }; continue; }
+      if (HUNDREDS[t] !== undefined) {
+        const h = HUNDREDS[t];
+        if (frac) { cur = Math.round(frac.v * 100); frac = null; }
+        else if (h === 100 && cur !== null && cur < 10 && !hasHundred) cur = cur * 100;
+        else if (h === 100 && cur === null) cur = 100;
+        else { if (cur !== null) flush(); cur = h; }
+        hasHundred = true; kind = 'h'; continue;
+      }
+      if (frac) { out.push(frac.word); frac = null; }
+      if (TENS[t] !== undefined) {
+        const v = TENS[t];
+        if (cur === null) cur = v;
+        else if (kind === 'h') cur += v;
+        else if (kind === 'o' && !hasHundred && cur < 10) { cur = cur * 100 + v; hasHundred = true; } // "one fifty"
+        else { flush(); cur = v; }
+        kind = 't'; continue;
+      }
+      if (ONES[t] !== undefined) {
+        const v = ONES[t];
+        if (cur === null) cur = v;
+        else if ((kind === 't' && cur % 10 === 0) || kind === 'h') cur += v;
+        else { flush(); cur = v; }
+        kind = 'o'; continue;
+      }
+      if (/^\d+$/.test(t) && cur !== null && kind === 'h' && Number(t) < 100) { cur += Number(t); flush(); continue; } // "ek sau 40"
+      flush();
+      out.push(t);
+    }
+    flush();
+    return out.join(' ');
+  }
+
+  /** Lower-case, native digits → ASCII, number words → digits, tidy punctuation. */
+  function normalize(text) {
+    let s = String(text || '').toLowerCase();
+    s = s.replace(/[೦-೯]/g, d => String(d.charCodeAt(0) - 0x0CE6))
+         .replace(/[०-९]/g, d => String(d.charCodeAt(0) - 0x0966));
+    s = s.replace(/[​-‍]/g, '');
+    s = s.replace(/[,;:!?।॥"“”'‘’()\[\]]/g, ' ').replace(/-/g, ' ');
+    s = s.replace(/(\d)([^\d\s.\/])/g, '$1 $2').replace(/([^\d\s.\/])(\d)/g, '$1 $2');
+    s = s.replace(/\s+/g, ' ').trim();
+    s = wordsToDigits(s);
+    s = s.replace(/(\d+)\s*(?:point|ಪಾಯಿಂಟ್|पॉइंट|प्वाइंट|दशमलव)\s*(\d)/g, '$1.$2');
+    s = s.replace(/(?:saadhe|saade|sade|साढ़े|साढे)\s+(\d{1,2})(?!\d)/g, '$1.5'); // "साढ़े नौ" = 9.5
+    s = s.replace(/(\d)\.(?!\d)/g, '$1').replace(/(^|\s)\.(?=\s|$)/g, ' ');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  // ---------------------------------------------------------------- keyword helpers
+  const isLatin = w => /^[a-z0-9 .\/]+$/.test(w);
+  /** All start indices of keyword in s (Latin keywords need word boundaries). */
+  function findAll(s, kw) {
+    const res = [];
+    let i = s.indexOf(kw);
+    while (i !== -1) {
+      if (!isLatin(kw)) res.push(i);
+      else {
+        const before = i === 0 ? ' ' : s[i - 1];
+        const after = s[i + kw.length] === undefined ? ' ' : s[i + kw.length];
+        if (!/[a-z]/.test(before) && !/[a-z]/.test(after)) res.push(i);
+      }
+      i = s.indexOf(kw, i + 1);
+    }
+    return res;
+  }
+  const hasAny = (s, list) => list.some(k => findAll(s, k).length > 0);
+  function afterKeyword(s, list, span) {
+    const res = [];
+    for (const k of list) for (const i of findAll(s, k)) res.push(s.slice(i + k.length, i + k.length + span));
+    return res;
+  }
+  const escapeRe = w => w.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+  const alt = list => list.map(escapeRe).join('|');
+
+  // ---------------------------------------------------------------- vocabularies
+  const KW = {
+    bp: ['blood pressure', 'bp', 'b p', 'ಬಿಪಿ', 'ಬಿ ಪಿ', 'ರಕ್ತದೊತ್ತಡ', 'बीपी', 'बी पी', 'ब्लड प्रेशर', 'रक्तचाप'],
+    bpSep: ['/', 'by', 'over', 'upon', 'bai', 'ಬೈ', 'ಓವರ್', 'ಬಟ', 'बाय', 'बाई', 'ओवर', 'बटा'],
+    hb: ['haemoglobin', 'hemoglobin', 'himoglobin', 'hb', 'h b', 'ಹಿಮೋಗ್ಲೋಬಿನ್', 'ಹಿಮೋಗ್ಲೊಬಿನ್', 'ಎಚ್ ಬಿ', 'ಎಚ್ಬಿ', 'ಹೆಚ್ ಬಿ', 'हीमोग्लोबिन', 'हिमोग्लोबिन', 'एचबी', 'एच बी', 'खून की मात्रा'],
+    weight: ['weight', 'weigh', 'wajan', 'vajan', 'wazan', 'tooka', 'ತೂಕ', 'वजन', 'वज़न'],
+    kg: ['kgs', 'kg', 'kilograms', 'kilogram', 'kilos', 'kilo', 'ಕೆಜಿ', 'ಕೆ ಜಿ', 'ಕಿಲೋ', 'ಕಿಲೊ', 'किलो', 'केजी', 'के जी'],
+    month: ['months', 'month', 'tingalu', 'tingal', 'ತಿಂಗಳ', 'mahine', 'mahina', 'maheene', 'maheena', 'महीन', 'महिन', 'मास'],
+    ordinal: ['st', 'nd', 'rd', 'th', 'ನೇ', 'वें', 'वाँ', 'वां', 'वीं', 'वा'],
+    next: ['next', 'follow up', 'mundina', 'ಮುಂದಿನ', 'agla', 'agli', 'agle', 'अगला', 'अगली', 'अगले', 'फॉलो अप'],
+    dateWord: ['tareekh', 'tarikh', 'tarik', 'date', 'ತಾರೀಖು', 'ತಾರೀಖ', 'ತಾರೀಕು', 'तारीख', 'तारीख़', 'तारीक'],
+    days: ['days', 'day', 'dina', 'ದಿನ', 'din', 'दिन'],
+    week: ['next week', 'mundina vaara', 'ಮುಂದಿನ ವಾರ', 'agle hafte', 'अगले हफ्ते', 'अगले हफ़्ते', 'अगले सप्ताह'],
+    tomorrow: ['tomorrow', 'naale', 'ನಾಳೆ'],
+    pregnancy: ['pregnant', 'pregnancy', 'garbhini', 'ಗರ್ಭಿಣಿ', 'ಪ್ರೆಗ್ನೆಂಟ್', 'ಪ್ರಗ್ನೆಂಟ್', 'ಪ್ರೆಗ್ನೆನ್ಸಿ', 'गर्भवती', 'प्रेगनेंट', 'प्रेग्नेंट', 'गर्भ', 'anc'],
+    newborn: ['newborn', 'new born', 'baby', 'magu', 'ಮಗು', 'ಮಗುವ', 'ಶಿಶು', 'ನವಜಾತ', 'नवजात', 'शिशु', 'बच्चा', 'बच्ची', 'बच्चे', 'baccha', 'bachcha'],
+    negation: ['illa', 'ಇಲ್ಲ', 'ಇಲ್ಲಾ', 'nahi', 'nahin', 'नहीं', 'नही', 'not', 'no', 'none', 'absent']
+  };
+  const INTENSE = ['severe', 'very', 'heavy', 'high', 'bahut', 'tez', 'tej', 'zyada', 'jyada', 'tumba', 'thumba', 'joru', 'jor',
+    'ತುಂಬಾ', 'ಜೋರು', 'ಜೋರಾಗಿ', 'ತೀವ್ರ', 'ಹೆಚ್ಚು', 'बहुत', 'तेज', 'तेज़', 'ज्यादा', 'ज़्यादा', 'तीव्र'];
+
+  const SYMPTOMS = {
+    swelling: ['swelling', 'swollen', 'sujan', 'soojan', 'baavu', 'bavu', 'oota', 'सूजन', 'ಊತ', 'ಬಾವು', 'ಊದಿಕೊಂಡ'],
+    bleeding: ['bleeding', 'raktasrava', 'blood going', 'khoon beh', 'ರಕ್ತಸ್ರಾವ', 'ರಕ್ತ ಹೋಗ', 'ಬ್ಲೀಡಿಂಗ್', 'खून बह', 'खून आ', 'रक्तस्राव', 'ब्लीडिंग'],
+    headache: ['headache', 'head ache', 'tale novu', 'talenovu', 'sir dard', 'sar dard', 'sirdard', 'ತಲೆನೋವು', 'ತಲೆ ನೋವು', 'सिरदर्द', 'सिर दर्द', 'सर दर्द', 'सिर में दर्द'],
+    blurredVision: ['blurred', 'blurry', 'kannu manju', 'dhundhla', 'ಕಣ್ಣು ಮಂಜು', 'ಕಣ್ಣು ಮಸುಕು', 'ಮಸುಕು', 'धुंधला', 'धुंधली'],
+    convulsions: ['fits', 'convulsion', 'convulsions', 'seizure', 'jhatke', 'ಫಿಟ್ಸ್', 'ಸೆಳೆತ', 'ಮೂರ್ಛೆ', 'झटके', 'दौरा', 'दौरे', 'मिर्गी'],
+    fever: ['fever', 'jwara', 'jvara', 'bukhar', 'ಜ್ವರ', 'ಫೀವರ್', 'बुखार'],
+    reducedMovement: ['reduced movement', 'less movement', 'movement less', 'movement kam', 'not moving', 'halchal kam', 'magu aadtilla',
+      'ಮಗು ಆಡುತ್ತಿಲ್ಲ', 'ಚಲನೆ ಕಡಿಮೆ', 'ಮಗು ಚಲಿಸುತ್ತಿಲ್ಲ', 'ಅಲುಗಾಟ ಕಡಿಮೆ', 'हलचल कम', 'हलचल नहीं', 'हिल नहीं', 'कम हिल'],
+    notFeeding: ['not feeding', 'not sucking', 'not drinking milk', 'feeding illa', 'haalu kudiyuttilla', 'haalu kudithilla', 'doodh nahi',
+      'ಹಾಲು ಕುಡಿಯುತ್ತಿಲ್ಲ', 'ಹಾಲು ಕುಡಿತಿಲ್ಲ', 'ಹಾಲು ಕುಡಿಯೋದಿಲ್ಲ', 'ಫೀಡಿಂಗ್ ಇಲ್ಲ', 'दूध नहीं', 'स्तनपान नहीं'],
+    fastBreathing: ['fast breathing', 'breathing fast', 'rapid breathing', 'difficulty breathing', 'breathless', 'chest indrawing', 'tez saans',
+      'ಉಸಿರಾಟ ವೇಗ', 'ವೇಗವಾಗಿ ಉಸಿರ', 'ಜೋರಾಗಿ ಉಸಿರ', 'ಉಸಿರಾಟದ ತೊಂದರೆ', 'ಉಸಿರು ಕಟ್ಟು', 'तेज सांस', 'तेज़ सांस', 'सांस तेज', 'सांस फूल', 'सांस लेने में'],
+    coldBody: ['very cold', 'cold body', 'body cold', 'thanda', 'ಮೈ ತಣ್ಣಗೆ', 'ತಣ್ಣಗಿದೆ', 'ठंडा', 'ठंडी'],
+    yellowSkin: ['jaundice', 'yellow', 'peela', 'piliya', 'kamale', 'ಹಳದಿ', 'ಕಾಮಾಲೆ', 'पीलिया', 'पीला', 'पीली'],
+    vomiting: ['vomiting', 'vomit', 'vaanti', 'ulti', 'ವಾಂತಿ', 'उल्टी'],
+    abdominalPain: ['stomach pain', 'abdominal pain', 'hotte novu', 'pet dard', 'ಹೊಟ್ಟೆ ನೋವು', 'ಹೊಟ್ಟೆನೋವು', 'पेट दर्द', 'पेट में दर्द']
+  };
+
+  const MEDICINES = {
+    iron: ['iron', 'ifa', 'ಐರನ್', 'ಕಬ್ಬಿಣ', 'आयरन', 'आइरन', 'लौह'],
+    calcium: ['calcium', 'ಕ್ಯಾಲ್ಸಿಯಂ', 'ಕ್ಯಾಲ್ಶಿಯಂ', 'कैल्शियम', 'कैल्सियम'],
+    folicAcid: ['folic', 'ಫೋಲಿಕ್', 'फोलिक'],
+    ors: ['ors', 'o r s', 'ಒ ಆರ್ ಎಸ್', 'ಓಆರ್ಎಸ್', 'ओआरएस', 'ओ आर एस'],
+    zinc: ['zinc', 'ಜಿಂಕ್', 'जिंक'],
+    albendazole: ['albendazole', 'deworming', 'ಆಲ್ಬೆಂಡಜೋಲ್', 'एल्बेंडाजोल']
+  };
+
+  const VACCINES = {
+    BCG: ['bcg', 'ಬಿಸಿಜಿ', 'बीसीजी'],
+    OPV: ['opv', 'polio', 'ಪೋಲಿಯೊ', 'ಪೋಲಿಯೋ', 'पोलियो'],
+    Pentavalent: ['penta', 'pentavalent', 'ಪೆಂಟಾ', 'पेंटा'],
+    Rotavirus: ['rota', 'rotavirus', 'ರೋಟಾ', 'रोटा'],
+    MR: ['mr', 'measles', 'ದಡಾರ', 'खसरा', 'मीज़ल्स', 'मीजल्स'],
+    IPV: ['ipv'],
+    'Vitamin A': ['vitamin a', 'ವಿಟಮಿನ್ ಎ', 'विटामिन ए'],
+    'Hepatitis B': ['hepatitis', 'hep b', 'ಹೆಪಟೈಟಿಸ್', 'हेपेटाइटिस']
+  };
+
+  const TD = ['td', 't d', 'tetanus', 'ಟಿಡಿ', 'ಟಿ ಡಿ', 'ಟೆಟನಸ್', 'टीडी', 'टी डी', 'टिटनेस'];
+  const TD_DOSE = {
+    'Td-1': ['first', '1st', 'modala', 'modalane', 'ಮೊದಲ', 'pehla', 'pehli', 'पहला', 'पहली'],
+    'Td-2': ['second', '2nd', 'eradane', 'ಎರಡನೇ', 'doosra', 'doosri', 'दूसरा', 'दूसरी'],
+    'Td-Booster': ['booster', 'ಬೂಸ್ಟರ್', 'बूस्टर']
+  };
+
+  const MONTHS = [
+    ['january', 'jan', 'ಜನವರಿ', 'जनवरी'], ['february', 'feb', 'ಫೆಬ್ರವರಿ', 'फरवरी'], ['march', 'ಮಾರ್ಚ್', 'मार्च'],
+    ['april', 'ಏಪ್ರಿಲ್', 'अप्रैल'], ['may', 'ಮೇ', 'मई'], ['june', 'ಜೂನ್', 'जून'], ['july', 'ಜುಲೈ', 'जुलाई'],
+    ['august', 'aug', 'ಆಗಸ್ಟ್', 'अगस्त'], ['september', 'sept', 'ಸೆಪ್ಟೆಂಬರ್', 'सितंबर'], ['october', 'oct', 'ಅಕ್ಟೋಬರ್', 'अक्टूबर'],
+    ['november', 'nov', 'ನವೆಂಬರ್', 'नवंबर'], ['december', 'dec', 'ಡಿಸೆಂಬರ್', 'दिसंबर']
+  ];
+
+  const YES = ['haudu', 'howdu', 'houdu', 'ಹೌದು', 'ಹೂಂ', 'ಸರಿ', 'sari', 'haan', 'han', 'haa', 'हाँ', 'हां', 'हा', 'जी', 'yes', 'yeah', 'yep',
+    'correct', 'right', 'ok', 'okay', 'ಓಕೆ', 'ओके', 'theek', 'ठीक', 'sahi', 'सही', 'save', 'ಸೇವ್', 'सेव', 'confirm', 'ಮಾಡಿ', 'करो', 'कर दो'];
+  const NO = ['illa', 'ಇಲ್ಲ', 'ಇಲ್ಲಾ', 'beda', 'ಬೇಡ', 'nahi', 'nahin', 'नहीं', 'नही', 'ना', 'no', 'nope', 'wrong', 'galat', 'गलत', 'ತಪ್ಪು', 'tappu', 'cancel'];
+  const NOT_MEASURED = ['not measured', 'not done', 'not checked', "don't know", 'dont know', 'not known', 'skip', 'maadilla', 'gottilla',
+    'ಮಾಡಿಲ್ಲ', 'ನೋಡಿಲ್ಲ', 'ಗೊತ್ತಿಲ್ಲ', 'ಸ್ಕಿಪ್', 'pata nahi', 'पता नहीं', 'नहीं किया', 'नहीं नापा', 'नहीं देखा', 'स्किप', 'illa', 'ಇಲ್ಲ', 'nahi', 'नहीं'];
+
+  // ---------------------------------------------------------------- field extractors
+  function extractBP(s) {
+    const re = new RegExp('(\\d{2,3})\\s*(?:' + alt(KW.bpSep) + ')\\s*(\\d{2,3})');
+    const m = s.match(re);
+    if (m) return { bpSys: +m[1], bpDia: +m[2] };
+    for (const seg of afterKeyword(s, KW.bp, 22)) {
+      const nums = seg.match(/\d{2,3}/g);
+      if (nums && nums.length >= 2) return { bpSys: +nums[0], bpDia: +nums[1] };
+      if (nums && nums.length === 1) return { bpSys: +nums[0], bpDia: null };
+    }
+    return null;
+  }
+
+  function extractHb(s) {
+    for (const seg of afterKeyword(s, KW.hb, 20)) {
+      const m = seg.match(/(\d{1,2}(?:\.\d)?)/);
+      if (m) return +m[1];
+    }
+    return null;
+  }
+
+  function extractWeight(s) {
+    for (const seg of afterKeyword(s, KW.weight, 20)) {
+      const m = seg.match(/(\d{1,3}(?:\.\d{1,2})?)/);
+      if (m) return +m[1];
+    }
+    const m = s.match(new RegExp('(\\d{1,3}(?:\\.\\d{1,2})?)\\s*(?:' + alt(KW.kg) + ')'));
+    return m ? +m[1] : null;
+  }
+
+  function extractPregMonth(s) {
+    const re = new RegExp('(\\d{1,2})\\s*(?:(?:' + alt(KW.ordinal) + ')\\s*)?(?:' + alt(KW.month) + ')');
+    const m = s.match(re);
+    return m ? +m[1] : null;
+  }
+
+  function ymd(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function addDays(today, n) { const d = new Date(today); d.setDate(d.getDate() + n); return ymd(d); }
+  /** "20th" = the next 20th after today. */
+  function nextDayOfMonth(day, today, monthIdx) {
+    const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    let d;
+    if (monthIdx != null) {
+      d = new Date(t.getFullYear(), monthIdx, day);
+      if (d <= t) d = new Date(t.getFullYear() + 1, monthIdx, day);
+    } else {
+      d = new Date(t.getFullYear(), t.getMonth(), day);
+      if (day <= t.getDate()) d = new Date(t.getFullYear(), t.getMonth() + 1, day);
+    }
+    if (d.getDate() !== day) return null; // e.g. 31 Feb
+    return ymd(d);
+  }
+
+  /** Next visit date. If implicit=true the whole text is the answer to "when is the next visit?". */
+  function extractNextVisit(s, today, implicit) {
+    today = today || new Date();
+    let segs = afterKeyword(s, KW.next, 45);
+    const dateRe = new RegExp('(\\d{1,2})\\s*(?:(?:' + alt(KW.ordinal) + ')\\s*)?(?:(?:' + alt(KW.dateWord) + ')|(' + alt([].concat(...MONTHS)) + '))');
+    if (!segs.length) {
+      const m = s.match(dateRe);
+      if (m) segs = [s.slice(m.index)];
+      else if (implicit) segs = [s];
+    }
+    for (const seg of segs) {
+      const dm = seg.match(new RegExp('(\\d{1,3})\\s*(?:' + alt(KW.days) + ')'));
+      if (dm) return addDays(today, +dm[1]);
+      if (hasAny(' ' + seg, ['week', 'vaara', 'ವಾರ', 'hafte', 'हफ्ते', 'हफ़्ते', 'सप्ताह'])) return addDays(today, 7);
+      if (hasAny(seg, KW.tomorrow)) return addDays(today, 1);
+      const m = seg.match(dateRe);
+      if (m) {
+        const day = +m[1];
+        let monthIdx = null;
+        if (m[2]) monthIdx = MONTHS.findIndex(list => list.includes(m[2]));
+        if (day >= 1 && day <= 31) return nextDayOfMonth(day, today, monthIdx >= 0 ? monthIdx : null);
+      }
+      const plain = seg.match(new RegExp('(?:^|\\s)(\\d{1,2})(?!\\s*(?:' + alt(KW.month) + '|' + alt(KW.kg) + '))(?:\\s|$)'));
+      if (plain && +plain[1] >= 1 && +plain[1] <= 31) return nextDayOfMonth(+plain[1], today, null);
+    }
+    if (hasAny(s, KW.week)) return addDays(today, 7);
+    return null;
+  }
+
+  /** True if the 1–2 words after a match negate it ("ಊತ ಇಲ್ಲ", "सूजन नहीं", "no swelling"). */
+  function negatedAt(s, idx, len) {
+    const after = s.slice(idx + len).trim().split(' ').slice(0, 2);
+    const before = s.slice(0, idx).trim().split(' ').slice(-1);
+    return after.some(w => KW.negation.includes(w)) || before.some(w => ['no', 'not', 'koi', 'बिना', 'without'].includes(w));
+  }
+  function intenseNear(s, idx) {
+    const before = s.slice(Math.max(0, idx - 20), idx).split(' ');
+    const after = s.slice(idx, idx + 30).split(' ').slice(0, 4);
+    return before.concat(after).some(w => INTENSE.includes(w));
+  }
+
+  function extractSymptoms(s) {
+    const found = new Set(), negated = new Set();
+    for (const [key, pats] of Object.entries(SYMPTOMS)) {
+      for (const p of pats) {
+        for (const i of findAll(s, p)) {
+          const builtInNeg = KW.negation.some(n => p.split(' ').includes(n)) || /ಇಲ್ಲ|नहीं/.test(p);
+          if (!builtInNeg && negatedAt(s, i, p.length)) { negated.add(key); continue; }
+          let k = key;
+          if (key === 'headache' && intenseNear(s, i)) k = 'severeHeadache';
+          if (key === 'fever') {
+            const t = s.slice(i, i + 25).match(/(\d{2,3}(?:\.\d)?)/);
+            if (intenseNear(s, i) || (t && +t[1] >= 102 && +t[1] <= 107)) k = 'highFever';
+          }
+          if (key === 'abdominalPain' && intenseNear(s, i)) k = 'severeAbdominalPain';
+          found.add(k);
+        }
+      }
+    }
+    if (found.has('severeHeadache')) found.delete('headache');
+    if (found.has('highFever')) found.delete('fever');
+    if (found.has('severeAbdominalPain')) found.delete('abdominalPain');
+    for (const k of found) negated.delete(k);
+    return { symptoms: [...found], negatedSymptoms: [...negated] };
+  }
+
+  function extractList(s, dict) {
+    const given = [], notGiven = [];
+    for (const [key, pats] of Object.entries(dict)) {
+      for (const p of pats) {
+        const idx = findAll(s, p);
+        if (!idx.length) continue;
+        // "iron tablet kottilla / nahi diya" → not given
+        const seg = s.slice(idx[0] + p.length).trim().split(' ').slice(0, 4);
+        const neg = seg.some(w => KW.negation.includes(w) || /ಇಲ್ಲ$/.test(w));
+        (neg ? notGiven : given).push(key);
+        break;
+      }
+    }
+    return { given: [...new Set(given)], notGiven: [...new Set(notGiven)] };
+  }
+
+  function extractTd(s) {
+    for (const p of TD) {
+      const idx = findAll(s, p);
+      if (!idx.length) continue;
+      const i = idx[0];
+      const win = s.slice(Math.max(0, i - 25), i + p.length + 25);
+      const tail = s.slice(i + p.length).trim().split(' ').slice(0, 4);
+      if (tail.some(w => KW.negation.includes(w) || /ಇಲ್ಲ$/.test(w))) return 'not given';
+      for (const [dose, words] of Object.entries(TD_DOSE)) if (hasAny(win, words)) return dose;
+      const num = win.match(/(?:^|\s)([12])(?:\s|$)/);
+      if (num) return 'Td-' + num[1];
+      return 'Td (dose not stated)';
+    }
+    return null;
+  }
+
+  /**
+   * Main entry: everything we can understand from one utterance.
+   * Returns only the fields that were actually heard.
+   */
+  function extract(text, today) {
+    const s = normalize(text);
+    const out = {};
+    const bp = extractBP(s);
+    if (bp) { out.bpSys = bp.bpSys; if (bp.bpDia != null) out.bpDia = bp.bpDia; }
+    const hb = extractHb(s); if (hb != null) out.hb = hb;
+    const w = extractWeight(s); if (w != null) out.weight = w;
+    const pm = extractPregMonth(s); if (pm != null) out.pregnancyMonth = pm;
+    const nv = extractNextVisit(s, today, false); if (nv) out.nextVisit = nv;
+    const sy = extractSymptoms(s);
+    if (sy.symptoms.length) out.symptoms = sy.symptoms;
+    if (sy.negatedSymptoms.length) out.negatedSymptoms = sy.negatedSymptoms;
+    const med = extractList(s, MEDICINES);
+    if (med.given.length) out.medicines = med.given;
+    if (med.notGiven.length) out.medicinesNotGiven = med.notGiven;
+    const vac = extractList(s, VACCINES);
+    if (vac.given.length) out.vaccines = vac.given;
+    const td = extractTd(s); if (td) out.td = td;
+    if (hasAny(s, KW.pregnancy) || out.pregnancyMonth) out.visitType = 'pregnancy';
+    else if (hasAny(s, KW.newborn)) out.visitType = 'newborn';
+    else if (out.vaccines) out.visitType = 'child';
+    return out;
+  }
+
+  /** Parse the answer to a specific follow-up question. */
+  function parseFieldAnswer(field, text, today) {
+    const s = normalize(text);
+    const nums = (s.match(/\d{1,3}(?:\.\d{1,2})?/g) || []).map(Number);
+    switch (field) {
+      case 'bp': {
+        const bp = extractBP(s);
+        if (bp && bp.bpDia != null) return bp;
+        if (nums.length >= 2) return { bpSys: nums[0], bpDia: nums[1] };
+        return null;
+      }
+      case 'weight': { const w = extractWeight(s); return w != null ? { weight: w } : nums.length ? { weight: nums[0] } : null; }
+      case 'hb': { const h = extractHb(s); return h != null ? { hb: h } : nums.length ? { hb: nums[0] } : null; }
+      case 'pregnancyMonth': { const m = extractPregMonth(s); return m != null ? { pregnancyMonth: m } : nums.length ? { pregnancyMonth: nums[0] } : null; }
+      case 'nextVisit': { const d = extractNextVisit(s, today, true); return d ? { nextVisit: d } : null; }
+      case 'vaccines': { const v = extractList(s, VACCINES).given; return v.length ? { vaccines: v } : null; }
+      default: return null;
+    }
+  }
+
+  // ---------------------------------------------------------------- validation
+  const RANGES = {
+    bpSys: [70, 220], bpDia: [40, 140], hb: [3, 18], pregnancyMonth: [1, 9],
+    weight: { pregnancy: [30, 120], newborn: [0.5, 6], child: [2, 30] }
+  };
+  /** Values that cannot be real → must be asked again, never guessed. */
+  function invalidFields(f, type) {
+    const bad = [];
+    const out = (v, r) => v != null && (v < r[0] || v > r[1]);
+    if (out(f.bpSys, RANGES.bpSys) || out(f.bpDia, RANGES.bpDia) || (f.bpSys != null && f.bpDia != null && f.bpDia >= f.bpSys)) bad.push('bp');
+    if (out(f.hb, RANGES.hb)) bad.push('hb');
+    if (out(f.weight, RANGES.weight[type] || RANGES.weight.pregnancy)) bad.push('weight');
+    if (out(f.pregnancyMonth, RANGES.pregnancyMonth)) bad.push('pregnancyMonth');
+    return bad;
+  }
+
+  const REQUIRED = {
+    pregnancy: ['bp', 'weight', 'hb', 'nextVisit'],
+    newborn: ['weight', 'nextVisit'],
+    child: ['vaccines', 'nextVisit']
+  };
+  function hasField(f, key) {
+    if (key === 'bp') return f.bpSys != null && f.bpDia != null;
+    if (key === 'vaccines') return Array.isArray(f.vaccines) && f.vaccines.length > 0;
+    return f[key] != null;
+  }
+  function missingFields(f, type) {
+    return (REQUIRED[type] || REQUIRED.pregnancy).filter(k => !hasField(f, k) && !(f.notRecorded || []).includes(k));
+  }
+
+  // ---------------------------------------------------------------- yes / no
+  function tokensHave(s, list) { return list.some(w => findAll(s, w).length > 0); }
+  function isNo(text) { const s = normalize(text); return tokensHave(s, NO); }
+  function isYes(text) { const s = normalize(text); return !isNo(text) && tokensHave(s, YES); }
+  function isNotMeasured(text) {
+    const s = normalize(text);
+    return tokensHave(s, NOT_MEASURED) && !/\d/.test(s);
+  }
+
+  // ---------------------------------------------------------------- name matching
+  function lev(a, b) {
+    const m = a.length, n = b.length;
+    if (!m) return n; if (!n) return m;
+    let prev = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+      const cur = [i];
+      for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[n];
+  }
+  const similarity = (a, b) => 1 - lev(a, b) / Math.max(a.length, b.length);
+  const variants = (b, keys) => keys.flatMap(k => [].concat(b[k] || [])).filter(Boolean).map(v => String(v).toLowerCase());
+
+  function containsName(s, v) {
+    if (!isLatin(v)) return s.includes(v);
+    return findAll(s, v).length > 0 || new RegExp('(?:^|\\s)' + escapeRe(v)).test(s);
+  }
+
+  /**
+   * Fuzzy-match spoken text against the ASHA's beneficiary list.
+   * Village or husband's name in the sentence boosts a candidate.
+   */
+  function matchBeneficiaries(text, list) {
+    const s = normalize(text);
+    const toks = s.split(' ').filter(t => t.length >= 3);
+    const res = [];
+    for (const b of list) {
+      let best = 0;
+      for (const v of variants(b, ['name', 'name_kn', 'name_hi', 'aliases'])) {
+        if (containsName(s, v)) { best = 1; break; }
+        if (v.length < 4) continue;
+        for (const t of toks) best = Math.max(best, similarity(t, v));
+      }
+      if (best < 0.75) continue;
+      let score = best;
+      if (variants(b, ['village', 'village_kn', 'village_hi']).some(v => containsName(s, v))) score += 0.3;
+      if (variants(b, ['husband', 'husband_kn', 'husband_hi']).some(v => containsName(s, v))) score += 0.2;
+      res.push({ beneficiary: b, score: Math.round(score * 100) / 100 });
+    }
+    return res.sort((a, b) => b.score - a.score);
+  }
+
+  /** Decide between candidates: 'none' | 'ambiguous' | 'match'. */
+  function resolvePerson(cands) {
+    if (!cands.length) return { status: 'none' };
+    if (cands.length > 1 && cands[0].score - cands[1].score < 0.15) return { status: 'ambiguous', options: cands.slice(0, 2).map(c => c.beneficiary) };
+    return { status: 'match', beneficiary: cands[0].beneficiary };
+  }
+
+  /** Answer to "Lakshmi of Hosahalli or Laxmi of Kodihalli?" */
+  function pickBetween(text, options) {
+    const s = normalize(text);
+    for (const b of options) if (variants(b, ['village', 'village_kn', 'village_hi']).some(v => containsName(s, v))) return b;
+    if (hasAny(s, ['first', 'modala', 'ಮೊದಲ', 'pehla', 'पहला', 'पहली', '1'])) return options[0];
+    if (hasAny(s, ['second', 'eradane', 'ಎರಡನೇ', 'doosra', 'दूसरा', 'दूसरी', '2'])) return options[1];
+    const c = matchBeneficiaries(text, options);
+    return c.length === 1 ? c[0].beneficiary : null;
+  }
+
+  return {
+    normalize, wordsToDigits, extract, parseFieldAnswer, extractNextVisit, invalidFields, missingFields, hasField,
+    isYes, isNo, isNotMeasured, matchBeneficiaries, resolvePerson, pickBetween, similarity, ymd, RANGES, REQUIRED
+  };
+});
