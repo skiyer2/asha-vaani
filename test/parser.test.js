@@ -68,7 +68,8 @@ test('Td doses and vaccines', () => {
 
 test('follow-up answers', () => {
   assert.deepEqual(P.parseFieldAnswer('weight', '58 kilo', TODAY), { weight: 58 });
-  assert.deepEqual(P.parseFieldAnswer('weight', 'ಐವತ್ತೆಂಟು', TODAY), null); // fused word not understood → asked again, never guessed
+  assert.deepEqual(P.parseFieldAnswer('weight', 'ಐವತ್ತೆಂಟು', TODAY), { weight: 58 });
+  assert.deepEqual(P.parseFieldAnswer('weight', 'ಗೊತ್ತಿಲ್ಲ ಅಕ್ಕ', TODAY), null); // nothing heard → asked again, never guessed
   assert.deepEqual(P.parseFieldAnswer('hb', 'ಒಂಬತ್ತು ಪಾಯಿಂಟ್ ಐದು', TODAY), { hb: 9.5 });
   assert.deepEqual(P.parseFieldAnswer('bp', 'one forty by ninety', TODAY), { bpSys: 140, bpDia: 90 });
   assert.deepEqual(P.parseFieldAnswer('nextVisit', 'ನಾಳೆ', TODAY), { nextVisit: '2026-11-30' });
@@ -111,4 +112,48 @@ test('danger rules', () => {
   assert.deepEqual(R.check({ bpSys: 130, bpDia: 85, hb: 6.5 }, 'pregnancy'), ['severeAnaemia']);
   assert.deepEqual(R.check({ weight: 1.8, symptoms: ['yellowSkin'] }, 'newborn'), ['lowBirthWeight', 'yellowSkin']);
   assert.deepEqual(R.check({ bpSys: 120, bpDia: 80, hb: 11 }, 'pregnancy'), []);
+});
+
+test('off-script numbers: every Hindi number, fused Kannada, halves, ordinals', () => {
+  assert.equal(P.normalize('वजन बावन किलो'), 'वजन 52 किलो');
+  assert.equal(P.normalize('अट्ठावन छियासी निन्यानवे इक्कीस'), '58 86 99 21');
+  assert.equal(P.normalize('ಐವತ್ತೆಂಟು ಇಪ್ಪತ್ಮೂರು ತೊಂಬತ್ತೊಂಬತ್ತು'), '58 23 99');
+  assert.equal(P.normalize('ಬಿಪಿ ನೂರೈವತ್ತು ಬೈ ನೂರು'), 'ಬಿಪಿ 150 ಬೈ 100');
+  assert.equal(P.normalize('ನೂರಾ ಇಪ್ಪತ್ತು ಬೈ ಎಂಬತ್ತು'), '120 ಬೈ 80');
+  assert.equal(P.normalize('ಒಂಬತ್ತೂವರೆ ಎರಡೂವರೆ'), '9.5 2.5');
+  assert.equal(P.normalize('ढाई किलो'), '2.5 किलो');
+  assert.equal(P.normalize('सवा दस पौने दस'), '10.25 9.75');
+  assert.equal(P.normalize('ಏಳನೇ ತಿಂಗಳು'), '7 ತಿಂಗಳು');
+  assert.equal(P.normalize('सातवां महीना'), '7 महीना');
+  assert.equal(P.normalize('the twentieth'), 'the 20');
+  assert.equal(P.normalize('ಬಿ.ಪಿ. ಕೆ.ಜಿ. बी.पी.'), 'ಬಿಪಿ ಕೆಜಿ बीपी');
+});
+
+test('off-script full sentences', () => {
+  const k = P.extract('ಸುನೀತಾ ಏಳನೇ ತಿಂಗಳು ಬಿ.ಪಿ. ನೂರಿಪ್ಪತ್ತು ಬೈ ಎಂಬತ್ತು ತೂಕ ಐವತ್ತೆಂಟು ಕೆ.ಜಿ. ಹೆಚ್.ಬಿ ಹತ್ತೂವರೆ ಮುಂದಿನ ಭೇಟಿ ಇಪ್ಪತ್ತನೇ ತಾರೀಖು', TODAY);
+  assert.deepEqual([k.pregnancyMonth, k.bpSys, k.bpDia, k.weight, k.hb, k.nextVisit], [7, 120, 80, 58, 10.5, '2026-12-20']);
+  const h = P.extract('सुनीता के घर गई, सातवां महीना, बीपी एक सौ चालीस बाय नब्बे, वजन बावन किलो, एचबी साढ़े नौ, दूसरा टीडी टीका लगा, अगला चेकअप पच्चीस तारीख', TODAY);
+  assert.deepEqual([h.pregnancyMonth, h.bpSys, h.bpDia, h.weight, h.hb, h.td, h.nextVisit], [7, 140, 90, 52, 9.5, 'Td-2', '2026-12-25']);
+  const f = P.extract('Lakshmi ko dedh mahine se bukhar, BP 120 by 80', TODAY);
+  assert.equal(f.pregnancyMonth, undefined); // "1.5 months of fever" is not the pregnancy month
+});
+
+test('off-script dates', () => {
+  const d = t => (P.parseFieldAnswer('nextVisit', t, TODAY) || {}).nextVisit;
+  assert.equal(d('दो हफ्ते बाद'), '2026-12-13');
+  assert.equal(d('ನಾಡಿದ್ದು'), '2026-12-01');
+  assert.equal(d('कल'), '2026-11-30');
+  assert.equal(d('in 10 days'), '2026-12-09');
+  assert.equal(d('ಇಪ್ಪತ್ತನೇ ತಾರೀಖು'), '2026-12-20');
+  assert.equal(d('20 december'), '2026-12-20');
+});
+
+test('off-script yes / no and village answers', () => {
+  ['ಆಯ್ತು', 'हाँ जी बिल्कुल', 'sure, go ahead', 'ಹೂ'].forEach(t => assert.ok(P.isYes(t), t));
+  ['ಬೇಡಾ', 'नहीं रुको', 'not correct'].forEach(t => assert.ok(P.isNo(t) && !P.isYes(t), t));
+  const opts = [BENEFICIARIES[0], BENEFICIARIES[1]];
+  assert.equal(P.pickBetween('होसाहल्ली', opts).id, 'b01');
+  assert.equal(P.pickBetween('Hosa halli', opts).id, 'b01');
+  assert.equal(P.pickBetween('kodi halli', opts).id, 'b02');
+  assert.equal(P.pickBetween('ಮೊದಲನೇ', opts).id, 'b01');
 });

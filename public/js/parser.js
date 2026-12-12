@@ -13,14 +13,21 @@
   // ---------------------------------------------------------------- numbers
   const ONES = {
     one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+    first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9,
     ondu: 1, eradu: 2, mooru: 3, muru: 3, naalku: 4, nalku: 4, aidu: 5, aaru: 6, elu: 7, yelu: 7, entu: 8, yentu: 8, ombattu: 9,
     'ಒಂದು': 1, 'ಎರಡು': 2, 'ಮೂರು': 3, 'ನಾಲ್ಕು': 4, 'ಐದು': 5, 'ಆರು': 6, 'ಏಳು': 7, 'ಎಂಟು': 8, 'ಒಂಬತ್ತು': 9,
     ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhah: 6, chhe: 6, saat: 7, aath: 8, nau: 9,
-    'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'छः': 6, 'छे': 6, 'सात': 7, 'आठ': 8, 'नौ': 9
+    'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'छः': 6, 'छे': 6, 'सात': 7, 'आठ': 8, 'नौ': 9,
+    // Hindi ordinals ("सातवां महीना" = 7th month, "दूसरा टीका" = 2nd dose)
+    'पहला': 1, 'पहली': 1, 'दूसरा': 2, 'दूसरी': 2, 'तीसरा': 3, 'तीसरी': 3, 'चौथा': 4, 'चौथी': 4,
+    'पांचवा': 5, 'पांचवां': 5, 'पाँचवाँ': 5, 'पांचवीं': 5, 'छठा': 6, 'छठी': 6, 'सातवां': 7, 'सातवाँ': 7, 'सातवा': 7, 'सातवीं': 7,
+    'आठवां': 8, 'आठवाँ': 8, 'आठवा': 8, 'आठवीं': 8, 'नौवां': 9, 'नौवाँ': 9, 'नौवा': 9, 'नवां': 9, 'नौवीं': 9
   };
   const TENS = {
     ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
     twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+    tenth: 10, eleventh: 11, twelfth: 12, thirteenth: 13, fourteenth: 14, fifteenth: 15, sixteenth: 16, seventeenth: 17,
+    eighteenth: 18, nineteenth: 19, twentieth: 20, thirtieth: 30,
     hattu: 10, hannondu: 11, hanneradu: 12, hadimooru: 13, hadinaalku: 14, hadinaidu: 15, hadinaaru: 16, hadinelu: 17, hadinentu: 18, hattombattu: 19,
     ippattu: 20, moovattu: 30, muvattu: 30, nalavattu: 40, nalvattu: 40, aivattu: 50, ivattu: 50, aravattu: 60,
     eppattu: 70, embattu: 80, tombattu: 90, thombattu: 90,
@@ -29,21 +36,86 @@
     'ಇಪ್ಪತ್ತು': 20, 'ಮೂವತ್ತು': 30, 'ನಲವತ್ತು': 40, 'ನಲ್ವತ್ತು': 40, 'ಐವತ್ತು': 50, 'ಅರವತ್ತು': 60, 'ಎಪ್ಪತ್ತು': 70, 'ಎಂಬತ್ತು': 80, 'ತೊಂಬತ್ತು': 90,
     das: 10, gyarah: 11, barah: 12, terah: 13, chaudah: 14, pandrah: 15, solah: 16, satrah: 17, atharah: 18, unnis: 19,
     bees: 20, tees: 30, chalis: 40, chaalis: 40, pachas: 50, pachaas: 50, sattar: 70, assi: 80, nabbe: 90,
-    'दस': 10, 'ग्यारह': 11, 'बारह': 12, 'तेरह': 13, 'चौदह': 14, 'पंद्रह': 15, 'सोलह': 16, 'सत्रह': 17, 'अठारह': 18, 'उन्नीस': 19,
+    'दस': 10, 'ग्यारह': 11, 'बारह': 12, 'तेरह': 13, 'चौदह': 14, 'पंद्रह': 15, 'पन्द्रह': 15, 'सोलह': 16, 'सत्रह': 17, 'अठारह': 18, 'उन्नीस': 19,
     'बीस': 20, 'तीस': 30, 'चालीस': 40, 'पचास': 50, 'साठ': 60, 'सत्तर': 70, 'अस्सी': 80, 'नब्बे': 90
   };
+
+  // Hindi has a separate word for every number from 21 to 99 (with common spelling variants).
+  const HINDI_21_99 = `21 इक्कीस ikkis|22 बाईस bais|23 तेईस teis|24 चौबीस chaubis|25 पच्चीस pachchis pachis|26 छब्बीस chhabbis|
+27 सत्ताईस sattais|28 अट्ठाईस अट्ठाइस atthais|29 उनतीस untis|31 इकतीस iktis|32 बत्तीस battis|33 तैंतीस tentis taintis|
+34 चौंतीस chauntis|35 पैंतीस paintis|36 छत्तीस chhattis|37 सैंतीस saintis|38 अड़तीस artis|39 उनतालीस उनचालीस untalis|
+41 इकतालीस iktalis|42 बयालीस bayalis|43 तैंतालीस taintalis|44 चवालीस चौवालीस chavalis|45 पैंतालीस paintalis|
+46 छियालीस chhiyalis|47 सैंतालीस saintalis|48 अड़तालीस artalis|49 उनचास unchas|51 इक्यावन ikyavan|52 बावन बाबन baavan bawan|
+53 तिरेपन तिरपन tirepan|54 चौवन चव्वन chauvan|55 पचपन pachpan|56 छप्पन chhappan|57 सत्तावन sattavan|58 अट्ठावन अठावन atthavan|
+59 उनसठ unsath|61 इकसठ iksath|62 बासठ basath|63 तिरेसठ तिरसठ tiresath|64 चौंसठ chaunsath|65 पैंसठ painsath|66 छियासठ chhiyasath|
+67 सड़सठ sarsath|68 अड़सठ arsath|69 उनहत्तर unhattar|71 इकहत्तर ikhattar|72 बहत्तर bahattar|73 तिहत्तर tihattar|
+74 चौहत्तर chauhattar|75 पचहत्तर pachhattar|76 छिहत्तर chhihattar|77 सतहत्तर sathattar|78 अठहत्तर athhattar|79 उन्यासी उनासी unyasi|
+81 इक्यासी ikyasi|82 बयासी bayasi|83 तिरासी tirasi|84 चौरासी chaurasi|85 पचासी pachasi|86 छियासी chhiyasi|87 सत्तासी sattasi|
+88 अट्ठासी atthasi|89 नवासी नवासि navasi|91 इक्यानवे ikyanave|92 बानवे banave|93 तिरानवे tiranave|94 चौरानवे chauranave|
+95 पचानवे pachanave|96 छियानवे chhiyanave|97 सत्तानवे sattanave|98 अट्ठानवे atthanave|99 निन्यानवे ninyanave`;
+  HINDI_21_99.split('|').forEach(row => {
+    const [n, ...words] = row.trim().split(/\s+/);
+    words.forEach(w => { TENS[w] = Number(n); });
+  });
+
+  // Kannada fuses tens and ones into one word: ಇಪ್ಪತ್ತೊಂದು (21) … ಐವತ್ತೆಂಟು (58) … ತೊಂಬತ್ತೊಂಬತ್ತು (99).
+  const KN_TENS = { 'ಇಪ್ಪತ್ತು': 20, 'ಮೂವತ್ತು': 30, 'ನಲವತ್ತು': 40, 'ನಲ್ವತ್ತು': 40, 'ಐವತ್ತು': 50, 'ಅರವತ್ತು': 60, 'ಎಪ್ಪತ್ತು': 70, 'ಎಂಬತ್ತು': 80, 'ತೊಂಬತ್ತು': 90 };
+  const KN_ONES_SIGN = [[1, 'ೊಂದು'], [2, 'ೆರಡು'], [5, 'ೈದು'], [6, 'ಾರು'], [7, 'ೇಳು'], [8, 'ೆಂಟು'], [9, 'ೊಂಬತ್ತು']];
+  for (const [w, tv] of Object.entries(KN_TENS)) {
+    const stemVowel = w.slice(0, -1);      // ಇಪ್ಪತ್ತ
+    const stemHalant = w.slice(0, -2);     // ಇಪ್ಪತ್
+    KN_ONES_SIGN.forEach(([n, sign]) => { TENS[stemVowel + sign] = tv + n; });
+    [[3, 'ಮೂರು'], [4, 'ನಾಲ್ಕು']].forEach(([n, ow]) => {
+      TENS[stemHalant + ow] = tv + n; TENS[stemVowel + '್' + ow] = tv + n; TENS[w + ow] = tv + n;
+    });
+  }
+  const KN_ROMAN_TENS = { ippatt: 20, moovatt: 30, nalavatt: 40, aivatt: 50, aravatt: 60, eppatt: 70, embatt: 80, tombatt: 90 };
+  const KN_ROMAN_ONES = { ondu: 1, eradu: 2, mooru: 3, naalku: 4, aidu: 5, aaru: 6, elu: 7, entu: 8, ombattu: 9 };
+  for (const [st, tv] of Object.entries(KN_ROMAN_TENS)) for (const [o, ov] of Object.entries(KN_ROMAN_ONES)) TENS[st + o] = tv + ov;
+
   const HUNDREDS = {
-    hundred: 100, nooru: 100, noora: 100, nuru: 100, 'ನೂರು': 100, 'ನೂರ': 100, sau: 100, 'सौ': 100,
+    hundred: 100, nooru: 100, noora: 100, nuru: 100, 'ನೂರು': 100, 'ನೂರ': 100, 'ನೂರಾ': 100, sau: 100, 'सौ': 100,
     innooru: 200, 'ಇನ್ನೂರು': 200, munnooru: 300, 'ಮುನ್ನೂರು': 300
   };
   const FRACT = { dedh: 1.5, 'डेढ़': 1.5, 'डेढ': 1.5, dhai: 2.5, 'ढाई': 2.5 };
+  const KN_VOWEL = { 'ಾ': 'ಆ', 'ಿ': 'ಇ', 'ೀ': 'ಈ', 'ು': 'ಉ', 'ೂ': 'ಊ', 'ೆ': 'ಎ', 'ೇ': 'ಏ', 'ೈ': 'ಐ', 'ೊ': 'ಒ', 'ೋ': 'ಓ' };
+
+  const basicValue = t => (ONES[t] !== undefined ? ONES[t] : TENS[t] !== undefined ? TENS[t] : null);
+
+  /**
+   * Kannada number words that carry extra endings:
+   * ನೂರೈವತ್ತು (150, fused hundred), ಎರಡೂವರೆ (2½), ಏಳನೇ (7th).
+   * Returns {v, kind:'n'} for a value that can still take ones, {v, kind:'d'} for a finished value, or null.
+   */
+  function complexNumber(t) {
+    if (t.startsWith('ನೂರ') && HUNDREDS[t] === undefined && t.length > 4) {
+      const rest = t.slice(3), cands = [];
+      if (KN_VOWEL[rest[0]]) cands.push(KN_VOWEL[rest[0]] + rest.slice(1));
+      if (rest[0] === 'ಾ') cands.push(rest.slice(1));
+      cands.push(rest);
+      for (const c of cands) { const v = basicValue(c); if (v !== null && v < 100) return { v: 100 + v, kind: 'n' }; }
+    }
+    let m = t.match(/^(.+?)(?:ೂವರೆ|ುವರೆ|ವರೆ)$/) || t.match(/^(.+?)(?:oovare|uvare|vare)$/);
+    if (m) {
+      const v = [m[1] + 'ು', m[1] + 'u', m[1]].map(basicValue).find(x => x !== null);
+      if (v !== undefined) return { v: v + 0.5, kind: 'd' };
+    }
+    m = t.match(/^(.+)ನೇ$/);
+    if (m) {
+      if (m[1] === 'ಮೊದಲ' || m[1] === 'ಒಂದ') return { v: 1, kind: 'd' };
+      const v = [m[1] + 'ು', m[1]].map(basicValue).find(x => x !== null);
+      if (v !== undefined) return { v, kind: 'd' };
+    }
+    return null;
+  }
 
   /** Replace spoken number words (any of the three languages) with digits. */
   function wordsToDigits(text) {
     const out = [];
     let cur = null, kind = null, hasHundred = false, frac = null;
+    const flushFrac = () => { if (frac) { out.push(String(frac.v)); frac = null; } };
     const flush = () => {
-      if (frac) { out.push(frac.word); frac = null; }
+      flushFrac();
       if (cur !== null) out.push(String(cur));
       cur = null; kind = null; hasHundred = false;
     };
@@ -58,7 +130,12 @@
         else { if (cur !== null) flush(); cur = h; }
         hasHundred = true; kind = 'h'; continue;
       }
-      if (frac) { out.push(frac.word); frac = null; }
+      flushFrac();
+      const cx = basicValue(t) === null ? complexNumber(t) : null;
+      if (cx) {
+        if (cx.kind === 'd') { flush(); out.push(String(cx.v)); continue; }
+        flush(); cur = cx.v; kind = 't'; hasHundred = true; continue;
+      }
       if (TENS[t] !== undefined) {
         const v = TENS[t];
         if (cur === null) cur = v;
@@ -89,11 +166,14 @@
          .replace(/[०-९]/g, d => String(d.charCodeAt(0) - 0x0966));
     s = s.replace(/[​-‍]/g, '');
     s = s.replace(/[,;:!?।॥"“”'‘’()\[\]]/g, ' ').replace(/-/g, ' ');
+    s = s.replace(/([^\d\s.])\.(?=[^\d\s.])/g, '$1').replace(/([^\d\s.])\.(?=\s|$)/g, '$1'); // b.p. → bp, ಕೆ.ಜಿ. → ಕೆಜಿ
     s = s.replace(/(\d)([^\d\s.\/])/g, '$1 $2').replace(/([^\d\s.\/])(\d)/g, '$1 $2');
     s = s.replace(/\s+/g, ' ').trim();
     s = wordsToDigits(s);
     s = s.replace(/(\d+)\s*(?:point|ಪಾಯಿಂಟ್|पॉइंट|प्वाइंट|दशमलव)\s*(\d)/g, '$1.$2');
     s = s.replace(/(?:saadhe|saade|sade|साढ़े|साढे)\s+(\d{1,2})(?!\d)/g, '$1.5'); // "साढ़े नौ" = 9.5
+    s = s.replace(/(?:sava|savaa|सवा)\s+(\d{1,2})(?![\d.])/g, (m, n) => String(Number(n) + 0.25)); // सवा दस = 10.25
+    s = s.replace(/(?:paune|पौने)\s+(\d{1,2})(?![\d.])/g, (m, n) => String(Number(n) - 0.25)); // पौने दस = 9.75
     s = s.replace(/(\d)\.(?!\d)/g, '$1').replace(/(^|\s)\.(?=\s|$)/g, ' ');
     return s.replace(/\s+/g, ' ').trim();
   }
@@ -128,7 +208,7 @@
   const KW = {
     bp: ['blood pressure', 'bp', 'b p', 'ಬಿಪಿ', 'ಬಿ ಪಿ', 'ರಕ್ತದೊತ್ತಡ', 'बीपी', 'बी पी', 'ब्लड प्रेशर', 'रक्तचाप'],
     bpSep: ['/', 'by', 'over', 'upon', 'bai', 'ಬೈ', 'ಓವರ್', 'ಬಟ', 'बाय', 'बाई', 'ओवर', 'बटा'],
-    hb: ['haemoglobin', 'hemoglobin', 'himoglobin', 'hb', 'h b', 'ಹಿಮೋಗ್ಲೋಬಿನ್', 'ಹಿಮೋಗ್ಲೊಬಿನ್', 'ಎಚ್ ಬಿ', 'ಎಚ್ಬಿ', 'ಹೆಚ್ ಬಿ', 'हीमोग्लोबिन', 'हिमोग्लोबिन', 'एचबी', 'एच बी', 'खून की मात्रा'],
+    hb: ['ಹೆಚ್ಬಿ', 'ಹೆಚ್ ಬಿ', 'haemoglobin', 'hemoglobin', 'himoglobin', 'hb', 'h b', 'ಹಿಮೋಗ್ಲೋಬಿನ್', 'ಹಿಮೋಗ್ಲೊಬಿನ್', 'ಎಚ್ ಬಿ', 'ಎಚ್ಬಿ', 'ಹೆಚ್ ಬಿ', 'हीमोग्लोबिन', 'हिमोग्लोबिन', 'एचबी', 'एच बी', 'खून की मात्रा'],
     weight: ['weight', 'weigh', 'wajan', 'vajan', 'wazan', 'tooka', 'ತೂಕ', 'वजन', 'वज़न'],
     kg: ['kgs', 'kg', 'kilograms', 'kilogram', 'kilos', 'kilo', 'ಕೆಜಿ', 'ಕೆ ಜಿ', 'ಕಿಲೋ', 'ಕಿಲೊ', 'किलो', 'केजी', 'के जी'],
     month: ['months', 'month', 'tingalu', 'tingal', 'ತಿಂಗಳ', 'mahine', 'mahina', 'maheene', 'maheena', 'महीन', 'महिन', 'मास'],
@@ -137,7 +217,9 @@
     dateWord: ['tareekh', 'tarikh', 'tarik', 'date', 'ತಾರೀಖು', 'ತಾರೀಖ', 'ತಾರೀಕು', 'तारीख', 'तारीख़', 'तारीक'],
     days: ['days', 'day', 'dina', 'ದಿನ', 'din', 'दिन'],
     week: ['next week', 'mundina vaara', 'ಮುಂದಿನ ವಾರ', 'agle hafte', 'अगले हफ्ते', 'अगले हफ़्ते', 'अगले सप्ताह'],
-    tomorrow: ['tomorrow', 'naale', 'ನಾಳೆ'],
+    weekWord: ['weeks', 'week', 'vaara', 'ವಾರ', 'hafte', 'हफ्ते', 'हफ़्ते', 'हफ्ता', 'हफ़्ता', 'सप्ताह'],
+    dayAfter: ['day after tomorrow', 'naadiddu', 'ನಾಡಿದ್ದು', 'parson', 'parso', 'परसों'],
+    tomorrow: ['tomorrow', 'naale', 'ನಾಳೆ', 'kal', 'कल'],
     pregnancy: ['pregnant', 'pregnancy', 'garbhini', 'ಗರ್ಭಿಣಿ', 'ಪ್ರೆಗ್ನೆಂಟ್', 'ಪ್ರಗ್ನೆಂಟ್', 'ಪ್ರೆಗ್ನೆನ್ಸಿ', 'गर्भवती', 'प्रेगनेंट', 'प्रेग्नेंट', 'गर्भ', 'anc'],
     newborn: ['newborn', 'new born', 'baby', 'magu', 'ಮಗು', 'ಮಗುವ', 'ಶಿಶು', 'ನವಜಾತ', 'नवजात', 'शिशु', 'बच्चा', 'बच्ची', 'बच्चे', 'baccha', 'bachcha'],
     negation: ['illa', 'ಇಲ್ಲ', 'ಇಲ್ಲಾ', 'nahi', 'nahin', 'नहीं', 'नही', 'not', 'no', 'none', 'absent']
@@ -198,9 +280,9 @@
     ['november', 'nov', 'ನವೆಂಬರ್', 'नवंबर'], ['december', 'dec', 'ಡಿಸೆಂಬರ್', 'दिसंबर']
   ];
 
-  const YES = ['haudu', 'howdu', 'houdu', 'ಹೌದು', 'ಹೂಂ', 'ಸರಿ', 'sari', 'haan', 'han', 'haa', 'हाँ', 'हां', 'हा', 'जी', 'yes', 'yeah', 'yep',
+  const YES = ['ಆಯ್ತು', 'ಆಯಿತು', 'ಹೂ', 'aytu', 'sure', 'go ahead', 'done', 'yes please', 'बिल्कुल', 'हम्म', 'जी हां', 'haudu', 'howdu', 'houdu', 'ಹೌದು', 'ಹೂಂ', 'ಸರಿ', 'sari', 'haan', 'han', 'haa', 'हाँ', 'हां', 'हा', 'जी', 'yes', 'yeah', 'yep',
     'correct', 'right', 'ok', 'okay', 'ಓಕೆ', 'ओके', 'theek', 'ठीक', 'sahi', 'सही', 'save', 'ಸೇವ್', 'सेव', 'confirm', 'ಮಾಡಿ', 'करो', 'कर दो'];
-  const NO = ['illa', 'ಇಲ್ಲ', 'ಇಲ್ಲಾ', 'beda', 'ಬೇಡ', 'nahi', 'nahin', 'नहीं', 'नही', 'ना', 'no', 'nope', 'wrong', 'galat', 'गलत', 'ತಪ್ಪು', 'tappu', 'cancel'];
+  const NO = ['ಬೇಡಾ', 'ಬೇಡ್ವಾ', 'रुको', 'not correct', 'illa', 'ಇಲ್ಲ', 'ಇಲ್ಲಾ', 'beda', 'ಬೇಡ', 'nahi', 'nahin', 'नहीं', 'नही', 'ना', 'no', 'nope', 'wrong', 'galat', 'गलत', 'ತಪ್ಪು', 'tappu', 'cancel'];
   const NOT_MEASURED = ['not measured', 'not done', 'not checked', "don't know", 'dont know', 'not known', 'skip', 'maadilla', 'gottilla',
     'ಮಾಡಿಲ್ಲ', 'ನೋಡಿಲ್ಲ', 'ಗೊತ್ತಿಲ್ಲ', 'ಸ್ಕಿಪ್', 'pata nahi', 'पता नहीं', 'नहीं किया', 'नहीं नापा', 'नहीं देखा', 'स्किप', 'illa', 'ಇಲ್ಲ', 'nahi', 'नहीं'];
 
@@ -235,7 +317,7 @@
   }
 
   function extractPregMonth(s) {
-    const re = new RegExp('(\\d{1,2})\\s*(?:(?:' + alt(KW.ordinal) + ')\\s*)?(?:' + alt(KW.month) + ')');
+    const re = new RegExp('(?<![\\d.])(\\d{1,2})\\s*(?:(?:' + alt(KW.ordinal) + ')\\s*)?(?:' + alt(KW.month) + ')');
     const m = s.match(re);
     return m ? +m[1] : null;
   }
@@ -270,17 +352,20 @@
       else if (implicit) segs = [s];
     }
     for (const seg of segs) {
-      const dm = seg.match(new RegExp('(\\d{1,3})\\s*(?:' + alt(KW.days) + ')'));
-      if (dm) return addDays(today, +dm[1]);
-      if (hasAny(' ' + seg, ['week', 'vaara', 'ವಾರ', 'hafte', 'हफ्ते', 'हफ़्ते', 'सप्ताह'])) return addDays(today, 7);
-      if (hasAny(seg, KW.tomorrow)) return addDays(today, 1);
       const m = seg.match(dateRe);
       if (m) {
         const day = +m[1];
         let monthIdx = null;
         if (m[2]) monthIdx = MONTHS.findIndex(list => list.includes(m[2]));
-        if (day >= 1 && day <= 31) return nextDayOfMonth(day, today, monthIdx >= 0 ? monthIdx : null);
+        if (day >= 1 && day <= 31) { const d = nextDayOfMonth(day, today, monthIdx >= 0 ? monthIdx : null); if (d) return d; }
       }
+      const dm = seg.match(new RegExp('(\\d{1,3})\\s*(?:' + alt(KW.days) + ')'));
+      if (dm) return addDays(today, +dm[1]);
+      const wm = seg.match(new RegExp('(\\d{1,2})\\s*(?:' + alt(KW.weekWord) + ')'));
+      if (wm) return addDays(today, 7 * +wm[1]);
+      if (hasAny(' ' + seg, KW.weekWord)) return addDays(today, 7);
+      if (hasAny(seg, KW.dayAfter)) return addDays(today, 2);
+      if (hasAny(seg, KW.tomorrow)) return addDays(today, 1);
       const plain = seg.match(new RegExp('(?:^|\\s)(\\d{1,2})(?!\\s*(?:' + alt(KW.month) + '|' + alt(KW.kg) + '))(?:\\s|$)'));
       if (plain && +plain[1] >= 1 && +plain[1] <= 31) return nextDayOfMonth(+plain[1], today, null);
     }
@@ -499,6 +584,11 @@
   function pickBetween(text, options) {
     const s = normalize(text);
     for (const b of options) if (variants(b, ['village', 'village_kn', 'village_hi']).some(v => containsName(s, v))) return b;
+    const joined = s.replace(/\s+/g, '');
+    const toks = s.split(' ').filter(t => t.length >= 3).concat(joined.length <= 16 ? [joined] : []);
+    const score = b => Math.max(0, ...variants(b, ['village', 'village_kn', 'village_hi']).flatMap(v => toks.map(t => similarity(t, v.replace(/\s+/g, '')))));
+    const scored = options.map(b => ({ b, sc: score(b) })).sort((x, y) => y.sc - x.sc);
+    if (scored[0].sc >= 0.7 && (scored.length < 2 || scored[0].sc - scored[1].sc >= 0.15)) return scored[0].b;
     if (hasAny(s, ['first', 'modala', 'ಮೊದಲ', 'pehla', 'पहला', 'पहली', '1'])) return options[0];
     if (hasAny(s, ['second', 'eradane', 'ಎರಡನೇ', 'doosra', 'दूसरा', 'दूसरी', '2'])) return options[1];
     const c = matchBeneficiaries(text, options);

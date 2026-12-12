@@ -113,7 +113,10 @@
         else if (r.error === 'network') toast('Browser speech needs internet. Type or tap below — the visit is still saved offline.', 6000);
         fails++;
       } else {
-        const ok = r.text && r.text.replace(/\s/g, '').length >= 2 && !(r.confidence != null && r.confidence > 0 && r.confidence < 0.4);
+        // Indian-language results often come back with modest confidence; only reject short, very unsure ones
+        const words = (r.text || '').trim().split(/\s+/).filter(Boolean).length;
+        const unsure = r.confidence != null && r.confidence > 0 && r.confidence < (words >= 3 ? 0.15 : 0.3);
+        const ok = r.text && r.text.replace(/\s/g, '').length >= 2 && !unsure;
         if (ok) { liveText(r.text); hideManual(); return { text: r.text, confidence: r.confidence }; }
         fails++;
       }

@@ -69,6 +69,7 @@ Open **http://localhost:3000** in **Chrome or Edge** and allow the microphone.
 | Two failures in a row | Large tap buttons for that exact question (Yes/No, BP keypad, date picker, vaccine checkboxes, person list) |
 | Silence | After 5 s: *"I'm listening, please speak."* After 15 s: stops, keeps the draft, tap the mic to resume |
 | Accents / spellings of names | Fuzzy matching across Latin, Kannada and Devanagari spellings and aliases; village or husband's name in the sentence boosts the right person; always confirmed |
+| Off-script speech | Every Hindi number word 1–99 (बावन, अट्ठावन…), fused Kannada numbers (ಐವತ್ತೆಂಟು, ನೂರೈವತ್ತು), halves (ಎರಡೂವರೆ, ढाई, सवा, पौने), ordinals (ಏಳನೇ ತಿಂಗಳು, सातवां महीना), dotted abbreviations (ಬಿ.ಪಿ., के.जी.), relative dates (ನಾಡಿದ್ದು, परसों, "two weeks later"), many ways to say yes/no, and villages spelled differently |
 | Mixed languages | One sentence can mix Kannada, Hindi and English. Number words in all three are understood: *nooru aivattu*, *डेढ़ सौ*, *one-fifty over hundred*, *ಒಂಬತ್ತು ಪಾಯಿಂಟ್ ಐದು*, *साढ़े नौ*; Kannada/Devanagari digits too. Transcript is kept exactly as spoken; values are stored in English |
 | Misheard / impossible values | Range checks (BP 70–220 / 40–140, Hb 3–18, weight 30–120 kg mother / 0.5–6 kg newborn, pregnancy month 1–9). *"I heard BP 510. Please say it again."* — never guessed silently |
 | Negation | "ಊತ ಇಲ್ಲ", "सूजन नहीं", "no bleeding" are recorded as *absent*, not as symptoms |
