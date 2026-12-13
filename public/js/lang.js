@@ -10,9 +10,9 @@
       dueList: list => list.length ? `ಇಂದಿನ ಭೇಟಿಗಳು: ${list.join(', ')}.` : 'ಇಂದು ಯಾವುದೇ ಭೇಟಿ ಬಾಕಿ ಇಲ್ಲ.',
       describe: 'ಭೇಟಿಯ ಬಗ್ಗೆ ಹೇಳಿ.',
       whoVisited: 'ಯಾರ ಮನೆಗೆ ಹೋಗಿದ್ದಿರಿ? ಹೆಸರು ಹೇಳಿ.',
-      confirmPerson: b => `${b.name_kn || b.name}, ${b.husband_kn || b.husband || ''} ಅವರ ಪತ್ನಿ, ${b.village_kn || b.village || ''}. ಸರಿಯೇ?`,
+      confirmPerson: b => [b.name_kn || b.name, (b.husband_kn || b.husband) ? `${b.husband_kn || b.husband} ಅವರ ಪತ್ನಿ` : '', b.village_kn || b.village].filter(Boolean).join(', ') + '. ಸರಿಯೇ?',
       whichOne: (a, b) => `${a.village_kn || a.village} ಯ ${a.name_kn || a.name}, ಅಥವಾ ${b.village_kn || b.village} ಯ ${b.name_kn || b.name}? ಊರಿನ ಹೆಸರು ಹೇಳಿ.`,
-      newPerson: 'ಈ ಹೆಸರು ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ. ಇವರು ಹೊಸಬರೇ?',
+      newPerson: n => (n ? `${n} ಅವರ ಹೆಸರು ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ.` : 'ಈ ಹೆಸರು ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ.') + ' ಇವರು ಹೊಸಬರೇ?',
       askNewName: 'ಅವರ ಹೆಸರು ಹೇಳಿ.', askHusband: 'ಗಂಡನ ಹೆಸರು ಹೇಳಿ.', askVillage: 'ಯಾವ ಊರು?',
       registered: n => `${n} ಅವರನ್ನು ಹೊಸದಾಗಿ ಸೇರಿಸಲಾಗಿದೆ.`,
       ask: { bp: 'ಬಿಪಿ ಎಷ್ಟು ಇತ್ತು?', weight: 'ಅವರ ತೂಕ ಎಷ್ಟು?', weightBaby: 'ಮಗುವಿನ ತೂಕ ಎಷ್ಟು?', hb: 'ಹಿಮೋಗ್ಲೋಬಿನ್ ಎಷ್ಟು?',
@@ -45,7 +45,7 @@
       ui: { due: 'ಇಂದಿನ ಭೇಟಿಗಳು', tapRecord: 'ಮೈಕ್ ಒತ್ತಿ ಭೇಟಿ ಹೇಳಿ', start: 'ದಿನ ಪ್ರಾರಂಭಿಸಿ', home: 'ಮನೆ', anm: 'ANM', report: 'ವರದಿ',
         listeningNow: 'ಕೇಳುತ್ತಿದ್ದೇನೆ… ಮುಗಿದ ಮೇಲೆ ಮತ್ತೆ ಒತ್ತಿ', tapToSpeak: 'ಮಾತನಾಡಲು ಒತ್ತಿ', typeInstead: 'ಟೈಪ್ ಮಾಡಿ', send: 'ಕಳುಹಿಸಿ',
         cancel: 'ರದ್ದು', yes: 'ಹೌದು', no: 'ಇಲ್ಲ', save: 'ಸೇವ್', edit: 'ಬದಲಿಸಿ', skip: 'ದಾಖಲಿಸಿಲ್ಲ', done: 'ಮುಗಿಯಿತು', newVisit: 'ಹೊಸ ಭೇಟಿ',
-        willSync: 'ಸಿಂಕ್ ಆಗುತ್ತದೆ', synced: 'ಸಿಂಕ್ ಆಗಿದೆ', offline: 'ಆಫ್‌ಲೈನ್', visited: 'ಭೇಟಿ ಆಯಿತು', pickPerson: 'ವ್ಯಕ್ತಿಯನ್ನು ಆರಿಸಿ' }
+        willSync: 'ಸಿಂಕ್ ಆಗುತ್ತದೆ', synced: 'ಸಿಂಕ್ ಆಗಿದೆ', offline: 'ಆಫ್‌ಲೈನ್', visited: 'ಭೇಟಿ ಆಯಿತು', pickPerson: 'ವ್ಯಕ್ತಿಯನ್ನು ಆರಿಸಿ', newPersonBtn: 'ಹೊಸ ವ್ಯಕ್ತಿ' }
     },
     hi: {
       code: 'hi-IN', name: 'हिंदी',
@@ -53,9 +53,9 @@
       dueList: list => list.length ? `आज की विज़िट: ${list.join(', ')}।` : 'आज कोई विज़िट बाकी नहीं है।',
       describe: 'विज़िट के बारे में बताइए।',
       whoVisited: 'आप किसके घर गई थीं? नाम बताइए।',
-      confirmPerson: b => `${b.name_hi || b.name}, ${b.husband_hi || b.husband || ''} की पत्नी, ${b.village_hi || b.village || ''}। सही है?`,
+      confirmPerson: b => [b.name_hi || b.name, (b.husband_hi || b.husband) ? `${b.husband_hi || b.husband} की पत्नी` : '', b.village_hi || b.village].filter(Boolean).join(', ') + '। सही है?',
       whichOne: (a, b) => `${a.village_hi || a.village} की ${a.name_hi || a.name}, या ${b.village_hi || b.village} की ${b.name_hi || b.name}? गाँव का नाम बताइए।`,
-      newPerson: 'यह नाम सूची में नहीं है। क्या यह नई महिला हैं?',
+      newPerson: n => (n ? `${n} का नाम सूची में नहीं है।` : 'यह नाम सूची में नहीं है।') + ' क्या यह नई महिला हैं?',
       askNewName: 'उनका नाम बताइए।', askHusband: 'पति का नाम बताइए।', askVillage: 'कौन सा गाँव?',
       registered: n => `${n} को नया जोड़ दिया गया है।`,
       ask: { bp: 'बीपी कितना था?', weight: 'उनका वज़न कितना था?', weightBaby: 'बच्चे का वज़न कितना था?', hb: 'हीमोग्लोबिन कितना था?',
@@ -88,7 +88,7 @@
       ui: { due: 'आज की विज़िट', tapRecord: 'माइक दबाकर विज़िट बताइए', start: 'दिन शुरू करें', home: 'होम', anm: 'ANM', report: 'रिपोर्ट',
         listeningNow: 'सुन रही हूँ… बोलने के बाद फिर दबाएँ', tapToSpeak: 'बोलने के लिए दबाएँ', typeInstead: 'टाइप करें', send: 'भेजें',
         cancel: 'रद्द', yes: 'हाँ', no: 'नहीं', save: 'सेव', edit: 'बदलें', skip: 'दर्ज नहीं', done: 'हो गया', newVisit: 'नई विज़िट',
-        willSync: 'सिंक होगा', synced: 'सिंक हो गया', offline: 'ऑफ़लाइन', visited: 'विज़िट हो गई', pickPerson: 'व्यक्ति चुनें' }
+        willSync: 'सिंक होगा', synced: 'सिंक हो गया', offline: 'ऑफ़लाइन', visited: 'विज़िट हो गई', pickPerson: 'व्यक्ति चुनें', newPersonBtn: 'नई महिला' }
     },
     en: {
       code: 'en-IN', name: 'English',
@@ -96,9 +96,9 @@
       dueList: list => list.length ? `Today's visits: ${list.join(', ')}.` : 'No visits are due today.',
       describe: 'Tell me about the visit.',
       whoVisited: 'Whose house did you visit? Please say the name.',
-      confirmPerson: b => `${b.name}, wife of ${b.husband || '—'}, ${b.village || ''}. Correct?`,
+      confirmPerson: b => [b.name, b.husband ? `wife of ${b.husband}` : '', b.village].filter(Boolean).join(', ') + '. Correct?',
       whichOne: (a, b) => `${a.name} of ${a.village}, or ${b.name} of ${b.village}? Please say the village.`,
-      newPerson: 'This name is not in your list. Is this a new person?',
+      newPerson: n => (n ? `${n} is not in your list.` : 'This name is not in your list.') + ' Is this a new person?',
       askNewName: 'Please say her name.', askHusband: "Husband's name?", askVillage: 'Which village?',
       registered: n => `${n} has been added as a new person.`,
       ask: { bp: 'What was her BP?', weight: 'What was her weight?', weightBaby: "What was the baby's weight?", hb: 'What was her haemoglobin?',
@@ -131,9 +131,64 @@
       ui: { due: 'Visits due today', tapRecord: 'Tap the mic and describe the visit', start: 'Start my day', home: 'Home', anm: 'ANM', report: 'Report',
         listeningNow: 'Listening… tap again when done', tapToSpeak: 'Tap to speak', typeInstead: 'Type instead', send: 'Send',
         cancel: 'Cancel', yes: 'Yes', no: 'No', save: 'Save', edit: 'Change', skip: 'Not recorded', done: 'Done', newVisit: 'New visit',
-        willSync: 'Will sync', synced: 'Synced', offline: 'Offline', visited: 'Visited', pickPerson: 'Choose the person' }
+        willSync: 'Will sync', synced: 'Synced', offline: 'Offline', visited: 'Visited', pickPerson: 'Choose the person', newPersonBtn: 'New person' }
     }
   };
+
+  // ---------------------------------------------------------------- numbers as spoken words (for read-back)
+  const KN_1_19 = ['', 'ಒಂದು', 'ಎರಡು', 'ಮೂರು', 'ನಾಲ್ಕು', 'ಐದು', 'ಆರು', 'ಏಳು', 'ಎಂಟು', 'ಒಂಬತ್ತು', 'ಹತ್ತು', 'ಹನ್ನೊಂದು', 'ಹನ್ನೆರಡು',
+    'ಹದಿಮೂರು', 'ಹದಿನಾಲ್ಕು', 'ಹದಿನೈದು', 'ಹದಿನಾರು', 'ಹದಿನೇಳು', 'ಹದಿನೆಂಟು', 'ಹತ್ತೊಂಬತ್ತು'];
+  const KN_TENS = ['', '', 'ಇಪ್ಪತ್ತು', 'ಮೂವತ್ತು', 'ನಲವತ್ತು', 'ಐವತ್ತು', 'ಅರವತ್ತು', 'ಎಪ್ಪತ್ತು', 'ಎಂಬತ್ತು', 'ತೊಂಬತ್ತು'];
+  const KN_JOIN = { 1: 'ೊಂದು', 2: 'ೆರಡು', 5: 'ೈದು', 6: 'ಾರು', 7: 'ೇಳು', 8: 'ೆಂಟು', 9: 'ೊಂಬತ್ತು' };
+  function kn2(n) { // 1–99, joined the way Kannada writes it: ಐವತ್ತೆಂಟು, ಇಪ್ಪತ್ಮೂರು
+    if (n < 20) return KN_1_19[n];
+    const t = KN_TENS[Math.floor(n / 10)], o = n % 10;
+    if (!o) return t;
+    if (o === 3 || o === 4) return t.slice(0, -2) + KN_1_19[o];
+    return t.slice(0, -1) + KN_JOIN[o];
+  }
+  function knInt(n) {
+    if (n === 0) return 'ಸೊನ್ನೆ';
+    if (n < 100) return kn2(n);
+    const h = Math.floor(n / 100), r = n % 100;
+    const hw = { 1: ['ನೂರು', 'ನೂರ'], 2: ['ಇನ್ನೂರು', 'ಇನ್ನೂರ'], 3: ['ಮುನ್ನೂರು', 'ಮುನ್ನೂರ'] }[h];
+    if (!hw || n >= 400) return String(n);
+    return r ? hw[1] + ' ' + kn2(r) : hw[0];
+  }
+  const HI_WORDS = ['', 'एक', 'दो', 'तीन', 'चार', 'पाँच', 'छह', 'सात', 'आठ', 'नौ', 'दस', 'ग्यारह', 'बारह', 'तेरह', 'चौदह', 'पंद्रह', 'सोलह',
+    'सत्रह', 'अठारह', 'उन्नीस', 'बीस', 'इक्कीस', 'बाईस', 'तेईस', 'चौबीस', 'पच्चीस', 'छब्बीस', 'सत्ताईस', 'अट्ठाईस', 'उनतीस', 'तीस', 'इकतीस',
+    'बत्तीस', 'तैंतीस', 'चौंतीस', 'पैंतीस', 'छत्तीस', 'सैंतीस', 'अड़तीस', 'उनतालीस', 'चालीस', 'इकतालीस', 'बयालीस', 'तैंतालीस', 'चवालीस',
+    'पैंतालीस', 'छियालीस', 'सैंतालीस', 'अड़तालीस', 'उनचास', 'पचास', 'इक्यावन', 'बावन', 'तिरेपन', 'चौवन', 'पचपन', 'छप्पन', 'सत्तावन',
+    'अट्ठावन', 'उनसठ', 'साठ', 'इकसठ', 'बासठ', 'तिरेसठ', 'चौंसठ', 'पैंसठ', 'छियासठ', 'सड़सठ', 'अड़सठ', 'उनहत्तर', 'सत्तर', 'इकहत्तर',
+    'बहत्तर', 'तिहत्तर', 'चौहत्तर', 'पचहत्तर', 'छिहत्तर', 'सतहत्तर', 'अठहत्तर', 'उन्यासी', 'अस्सी', 'इक्यासी', 'बयासी', 'तिरासी',
+    'चौरासी', 'पचासी', 'छियासी', 'सत्तासी', 'अट्ठासी', 'नवासी', 'नब्बे', 'इक्यानवे', 'बानवे', 'तिरानवे', 'चौरानवे', 'पचानवे',
+    'छियानवे', 'सत्तानवे', 'अट्ठानवे', 'निन्यानवे'];
+  function hiInt(n) {
+    if (n === 0) return 'शून्य';
+    if (n < 100) return HI_WORDS[n];
+    const h = Math.floor(n / 100), r = n % 100;
+    if (h > 9) return String(n);
+    const hw = h === 1 ? 'सौ' : HI_WORDS[h] + ' सौ';
+    return r ? (h === 1 ? 'एक सौ' : hw) + ' ' + HI_WORDS[r] : hw;
+  }
+  /** 150 → "ನೂರ ಐವತ್ತು"; 9.5 → "ಒಂಬತ್ತು ಪಾಯಿಂಟ್ ಐದು" / "साढ़े नौ" */
+  function spoken(n, lg) {
+    const x = Number(n);
+    if (!isFinite(x) || x < 0 || x >= 1000 || lg === 'en') return String(n);
+    const int = Math.floor(x), dec = Math.round((x - int) * 10);
+    if (lg === 'kn') return dec ? knInt(int) + ' ಪಾಯಿಂಟ್ ' + knInt(dec) : knInt(int);
+    if (lg === 'hi') {
+      if (dec === 5 && int === 1) return 'डेढ़';
+      if (dec === 5 && int === 2) return 'ढाई';
+      if (dec === 5 && int >= 3) return 'साढ़े ' + hiInt(int);
+      return dec ? hiInt(int) + ' दशमलव ' + hiInt(dec) : hiInt(int);
+    }
+    return String(n);
+  }
+  L.kn.num = n => spoken(n, 'kn');
+  L.hi.num = n => spoken(n, 'hi');
+  L.en.num = n => String(n);
   root.AV = root.AV || {};
   root.AV.L = L;
+  if (typeof module === 'object' && module.exports) module.exports = { L, spoken };
 })(typeof self !== 'undefined' ? self : this);

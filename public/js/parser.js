@@ -75,7 +75,7 @@
 
   const HUNDREDS = {
     hundred: 100, nooru: 100, noora: 100, nuru: 100, 'ನೂರು': 100, 'ನೂರ': 100, 'ನೂರಾ': 100, sau: 100, 'सौ': 100,
-    innooru: 200, 'ಇನ್ನೂರು': 200, munnooru: 300, 'ಮುನ್ನೂರು': 300
+    innooru: 200, innoora: 200, 'ಇನ್ನೂರು': 200, 'ಇನ್ನೂರ': 200, munnooru: 300, 'ಮುನ್ನೂರು': 300, 'ಮುನ್ನೂರ': 300
   };
   const FRACT = { dedh: 1.5, 'डेढ़': 1.5, 'डेढ': 1.5, dhai: 2.5, 'ढाई': 2.5 };
   const KN_VOWEL = { 'ಾ': 'ಆ', 'ಿ': 'ಇ', 'ೀ': 'ಈ', 'ು': 'ಉ', 'ೂ': 'ಊ', 'ೆ': 'ಎ', 'ೇ': 'ಏ', 'ೈ': 'ಐ', 'ೊ': 'ಒ', 'ೋ': 'ಓ' };
@@ -580,6 +580,33 @@
     return { status: 'match', beneficiary: cands[0].beneficiary };
   }
 
+  /**
+   * The woman's name as spoken in the first sentence, for people not in the list:
+   * "ಪ್ರಿಯಾ ಮನೆಗೆ ಹೋಗಿದ್ದೆ", "फातिमा के घर गई", "Meera ke ghar gayi", "Visited Meera", "Meera's house".
+   */
+  function guessName(text) {
+    const raw = String(text || '').replace(/[,.!?।"“”]/g, ' ').replace(/\s+/g, ' ').trim();
+    const pats = [
+      /(\S+?)(?:\s+ಅವರ)?\s*(?:ಮನೆಗೆ|ಮನೆ\s+ಗೆ|ಮನೆಯಲ್ಲಿ|ಮನೆ\s)/,
+      /(\S+)\s+(?:के|की)\s+(?:घर|यहाँ|यहां)/,
+      /([A-Za-z]+)\s+(?:avara\s+)?(?:mane\s*ge|manege|maneyalli)/i,
+      /([A-Za-z]+)\s+(?:ke|ki)\s+(?:ghar|yahan|yaha)/i,
+      /(?:visited|visit to|went to|saw|met)\s+(?:mrs\.?\s+|smt\.?\s+)?([A-Za-z]+)/i,
+      /([A-Za-z]+)'s\s+(?:house|home|place)/i
+    ];
+    const stop = ['the', 'her', 'a', 'an', 'house', 'home', 'today', 'ಇಂದು', 'आज', 'मैं', 'ನಾನು'];
+    for (const re of pats) {
+      const m = raw.match(re);
+      if (!m) continue;
+      let n = m[1];
+      if (stop.includes(n.toLowerCase())) continue;
+      n = n.replace(/ಅವರ$/, '').replace(/([ಿೀ])ಯ$/, '$1').replace(/ಳ$/, '');
+      if (n.length < 2 || /\d/.test(n)) continue;
+      return /^[a-z]/i.test(n) ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : n;
+    }
+    return null;
+  }
+
   /** Answer to "Lakshmi of Hosahalli or Laxmi of Kodihalli?" */
   function pickBetween(text, options) {
     const s = normalize(text);
@@ -597,6 +624,6 @@
 
   return {
     normalize, wordsToDigits, extract, parseFieldAnswer, extractNextVisit, invalidFields, missingFields, hasField,
-    isYes, isNo, isNotMeasured, matchBeneficiaries, resolvePerson, pickBetween, similarity, ymd, RANGES, REQUIRED
+    isYes, isNo, isNotMeasured, matchBeneficiaries, resolvePerson, pickBetween, guessName, similarity, ymd, RANGES, REQUIRED
   };
 });

@@ -161,7 +161,7 @@
         html = `<div class="choices list">${(opts.options || []).map(b => btn(`${nameOf(b)} · ${villageOf(b)}`, { pick: b.id })).join('')}</div>`; break;
       case 'person': {
         const list = dueToday().concat(people().filter(b => !dueToday().includes(b)));
-        html = `<p class="muted">${esc(U.pickPerson)}</p><div class="choices list">${list.map(b => btn(`${nameOf(b)} · ${villageOf(b)} · ${t.type[b.type] || ''}`, { pick: b.id }, 'btn-soft')).join('')}</div>`; break;
+        html = `<p class="muted">${esc(U.pickPerson)}</p><div class="choices list">${btn('➕ ' + U.newPersonBtn, { newPerson: true })}${list.map(b => btn(`${nameOf(b)} · ${villageOf(b)} · ${t.type[b.type] || ''}`, { pick: b.id }, 'btn-soft')).join('')}</div>`; break;
       }
       case 'bp':
         html = `<div class="pair"><input id="mSys" type="number" inputmode="numeric" placeholder="150" min="70" max="220"><span>/</span><input id="mDia" type="number" inputmode="numeric" placeholder="100" min="40" max="140"></div>
@@ -282,10 +282,14 @@
   }
 
   // ---------------------------------------------------------------- the visit
+  /** Who was visited. A person she says "no" to is never offered again in this visit (no loops). */
   async function identify(firstText) {
     let src = firstText;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const res = P.resolvePerson(P.matchBeneficiaries(src || '', people()));
+    let spokenName = P.guessName(firstText);
+    const rejected = new Set();
+    const candidates = () => people().filter(b => !rejected.has(b.id));
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const res = P.resolvePerson(P.matchBeneficiaries(src || '', candidates()));
       if (res.status === 'ambiguous') {
         const a = await ask(t.whichOne(res.options[0], res.options[1]), 'person2', { options: res.options, manualNow: attempt > 1 });
         const pick = a.pick || (a.text && P.pickBetween(a.text, res.options));
@@ -298,25 +302,32 @@
         setPersonChip(b);
         if (await askYesNo(t.confirmPerson(b))) return b;
         setPersonChip(null);
-      } else if (await askYesNo(t.newPerson)) {
-        return registerPerson();
+        rejected.add(b.id); // "Meera", not "Meena": try the next match, else treat as a new person
+        continue;
       }
+      // nobody in her list matches → offer to add the person she named
+      if (await askYesNo(t.newPerson(spokenName))) return registerPerson(spokenName);
       const again = await ask(t.whoVisited, 'person', { manualNow: attempt >= 1 });
       if (again.pick) { setPersonChip(again.pick); return again.pick; }
+      if (again.newPerson) return registerPerson(spokenName);
       src = again.text || '';
       draft.transcript.push(src);
+      const words = src.trim().split(/\s+/).filter(Boolean);
+      spokenName = P.guessName(src) || (words.length && words.length <= 3 ? src.replace(/[.,!?।]/g, '').trim() : spokenName);
     }
     const m = await ask(t.whoVisited, 'person', { manualNow: true });
     if (m.pick) return m.pick;
-    return registerPerson(m.text);
+    return registerPerson(spokenName || (m.text || '').replace(/[.,!?।]/g, '').trim());
   }
 
   async function registerPerson(knownName) {
     const clean = s => (s || '').replace(/[.,!?।]/g, '').trim().replace(/^\w/, c => c.toUpperCase());
-    const name = clean(knownName || (await ask(t.askNewName, 'free')).text);
-    const husband = clean((await ask(t.askHusband, 'free')).text);
-    const village = clean((await ask(t.askVillage, 'free')).text);
-    const b = { id: 'n-' + uid(), name, husband, village, type: draft.fields.visitType || 'pregnancy', isNew: true, dueIn: null };
+    let name = clean(knownName);
+    for (let i = 0; !name && i < 2; i++) name = clean((await ask(t.askNewName, 'free')).text);
+    name = name || 'New person';
+    const vAns = await ask(t.askVillage, 'free');
+    const village = vAns.text && !P.isNotMeasured(vAns.text) ? clean(vAns.text) : '';
+    const b = { id: 'n-' + uid(), name, husband: '', village, type: draft.fields.visitType || 'pregnancy', isNew: true, dueIn: null };
     ST.addPerson(b);
     fetch('/api/beneficiaries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).catch(() => {});
     setPersonChip(b);
@@ -355,19 +366,26 @@
     addNotRecorded(f);
   }
 
+  /** Next-visit date with the day as a spoken word ("ಡಿಸೆಂಬರ್ ಇಪ್ಪತ್ತು"). */
+  function spokenDate(s) {
+    if (!s) return '';
+    const [, m, d] = s.split('-').map(Number);
+    return t.dateFmt(t.num(d), t.months[m - 1]);
+  }
+  /** The record read back aloud. Numbers are spoken as words, so the voice says them naturally. */
   function readback() {
-    const f = draft.fields, T = t.rb, b = draft.beneficiary;
+    const f = draft.fields, T = t.rb, b = draft.beneficiary, W = t.num;
     const parts = [nameOf(b)];
-    if (draft.type === 'pregnancy' && f.pregnancyMonth) parts.push(T.months(f.pregnancyMonth));
+    if (draft.type === 'pregnancy' && f.pregnancyMonth) parts.push(T.months(W(f.pregnancyMonth)));
     if (draft.type !== 'pregnancy') parts.push(t.type[draft.type]);
-    if (f.bpSys != null && f.bpDia != null) parts.push(T.bp(f.bpSys, f.bpDia));
-    if (f.hb != null) parts.push(T.hb(f.hb));
-    if (f.weight != null) parts.push(T.weight(f.weight));
+    if (f.bpSys != null && f.bpDia != null) parts.push(T.bp(W(f.bpSys), W(f.bpDia)));
+    if (f.hb != null) parts.push(T.hb(W(f.hb)));
+    if (f.weight != null) parts.push(T.weight(W(f.weight)));
     (f.symptoms || []).forEach(s => parts.push(t.sym[s] || s));
     if ((f.medicines || []).length) parts.push(T.given(f.medicines.map(m => t.med[m] || m).join(', ')));
     if (f.td && f.td !== 'not given') parts.push(T.given(f.td.replace('Td-', 'Td ')));
     if ((f.vaccines || []).length) parts.push(T.given(f.vaccines.join(', ')));
-    if (f.nextVisit) parts.push(T.next(fmtDate(f.nextVisit)));
+    if (f.nextVisit) parts.push(T.next(spokenDate(f.nextVisit)));
     (f.notRecorded || []).forEach(k => parts.push(T.missing(t.field[k])));
     return parts.filter(Boolean).join('. ') + '.';
   }
