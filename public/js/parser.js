@@ -41,8 +41,8 @@
   };
 
   // Hindi has a separate word for every number from 21 to 99 (with common spelling variants).
-  const HINDI_21_99 = `21 इक्कीस ikkis|22 बाईस bais|23 तेईस teis|24 चौबीस chaubis|25 पच्चीस pachchis pachis|26 छब्बीस chhabbis|
-27 सत्ताईस sattais|28 अट्ठाईस अट्ठाइस atthais|29 उनतीस untis|31 इकतीस iktis|32 बत्तीस battis|33 तैंतीस tentis taintis|
+  const HINDI_21_99 = `21 इक्कीस इकीस ikkis|22 बाईस बाइस bais|23 तेईस तेइस teis|24 चौबीस चौबिस chaubis|25 पच्चीस पच्चिस पचीस pachchis pachis|26 छब्बीस छब्बिस chhabbis|
+27 सत्ताईस सत्ताइस sattais|28 अट्ठाईस अट्ठाइस अठाइस atthais|29 उनतीस untis|31 इकतीस iktis|32 बत्तीस battis|33 तैंतीस tentis taintis|
 34 चौंतीस chauntis|35 पैंतीस paintis|36 छत्तीस chhattis|37 सैंतीस saintis|38 अड़तीस artis|39 उनतालीस उनचालीस untalis|
 41 इकतालीस iktalis|42 बयालीस bayalis|43 तैंतालीस taintalis|44 चवालीस चौवालीस chavalis|45 पैंतालीस paintalis|
 46 छियालीस chhiyalis|47 सैंतालीस saintalis|48 अड़तालीस artalis|49 उनचास unchas|51 इक्यावन ikyavan|52 बावन बाबन baavan bawan|
@@ -53,6 +53,12 @@
 81 इक्यासी ikyasi|82 बयासी bayasi|83 तिरासी tirasi|84 चौरासी chaurasi|85 पचासी pachasi|86 छियासी chhiyasi|87 सत्तासी sattasi|
 88 अट्ठासी atthasi|89 नवासी नवासि navasi|91 इक्यानवे ikyanave|92 बानवे banave|93 तिरानवे tiranave|94 चौरानवे chauranave|
 95 पचानवे pachanave|96 छियानवे chhiyanave|97 सत्तानवे sattanave|98 अट्ठानवे atthanave|99 निन्यानवे ninyanave`;
+  // spoken spellings of 11–19 as speech services often write them ("बारा" for बारह). Not तेरा ("your") or "bara" ("big").
+  Object.assign(TENS, {
+    'ग्यारा': 11, 'ग्याराह': 11, 'बारा': 12, 'बाराह': 12, 'बारहा': 12, 'चौदा': 14, 'चौदाह': 14, 'पंद्रा': 15, 'पन्द्रा': 15, 'पंदरह': 15,
+    'सोला': 16, 'सतरा': 17, 'सत्तरह': 17, 'अठारा': 18, 'अट्ठारह': 18, 'उन्निस': 19, 'उन्नीस': 19,
+    gyara: 11, gyaara: 11, gyaarah: 11, baarah: 12, baara: 12, terah: 13, chauda: 14, pandra: 15, solah: 16, sola: 16, satra: 17, athara: 18, atharah: 18, unnees: 19
+  });
   HINDI_21_99.split('|').forEach(row => {
     const [n, ...words] = row.trim().split(/\s+/);
     words.forEach(w => { TENS[w] = Number(n); });
@@ -80,7 +86,56 @@
   const FRACT = { dedh: 1.5, 'डेढ़': 1.5, 'डेढ': 1.5, dhai: 2.5, 'ढाई': 2.5 };
   const KN_VOWEL = { 'ಾ': 'ಆ', 'ಿ': 'ಇ', 'ೀ': 'ಈ', 'ು': 'ಉ', 'ೂ': 'ಊ', 'ೆ': 'ಎ', 'ೇ': 'ಏ', 'ೈ': 'ಐ', 'ೊ': 'ಒ', 'ೋ': 'ಓ' };
 
+  // English number words written in Devanagari / Kannada script ("वन फिफ्टी बाय हंड्रेड", "ಒನ್ ಫಿಫ್ಟಿ")
+  const ENG_IN_SCRIPT = {
+    1: ['वन', 'ಒನ್'], 2: ['टू', 'ಟು', 'ಟೂ'], 3: ['थ्री', 'ತ್ರೀ'], 4: ['फोर', 'फ़ोर', 'ಫೋರ್'], 5: ['फाइव', 'फ़ाइव', 'ಫೈವ್'],
+    6: ['सिक्स', 'ಸಿಕ್ಸ್'], 7: ['सेवन', 'सेवेन', 'ಸೆವೆನ್', 'ಸೆವನ್'], 8: ['एट', 'एइट', 'ಎಯ್ಟ್', 'ಏಟ್'], 9: ['नाइन', 'ನೈನ್']
+  };
+  const ENG_TENS_IN_SCRIPT = {
+    10: ['टेन', 'ಟೆನ್'], 11: ['इलेवन', 'ಇಲೆವೆನ್'], 12: ['ट्वेल्व', 'ಟ್ವೆಲ್ವ್'], 13: ['थर्टीन', 'ಥರ್ಟೀನ್'], 14: ['फोर्टीन', 'ಫೋರ್ಟೀನ್'],
+    15: ['फिफ्टीन', 'फ़िफ़्टीन', 'ಫಿಫ್ಟೀನ್'], 16: ['सिक्सटीन', 'ಸಿಕ್ಸ್ಟೀನ್'], 17: ['सेवनटीन', 'ಸೆವೆಂಟೀನ್'], 18: ['एटीन', 'ಏಟೀನ್'],
+    19: ['नाइनटीन', 'ನೈಂಟೀನ್'], 20: ['ट्वेंटी', 'ट्वेन्टी', 'ಟ್ವೆಂಟಿ'], 30: ['थर्टी', 'ಥರ್ಟಿ'], 40: ['फोर्टी', 'फ़ोर्टी', 'ಫೋರ್ಟಿ'],
+    50: ['फिफ्टी', 'फ़िफ़्टी', 'फिफ़्टी', 'ಫಿಫ್ಟಿ'], 60: ['सिक्सटी', 'सिक्स्टी', 'ಸಿಕ್ಸ್ಟಿ'], 70: ['सेवेंटी', 'सेवंटी', 'सेवनटी', 'ಸೆವೆಂಟಿ'],
+    80: ['एटी', 'एइटी', 'ಏಟಿ', 'ಎಯ್ಟಿ'], 90: ['नाइंटी', 'नाइन्टी', 'ನೈಂಟಿ']
+  };
+  for (const [v, ws] of Object.entries(ENG_IN_SCRIPT)) ws.forEach(w => { ONES[w] = Number(v); });
+  for (const [v, ws] of Object.entries(ENG_TENS_IN_SCRIPT)) ws.forEach(w => { TENS[w] = Number(v); });
+  ['हंड्रेड', 'हन्ड्रेड', 'ಹಂಡ್ರೆಡ್'].forEach(w => { HUNDREDS[w] = 100; });
+  ['पॉइंट', 'प्वाइंट'].forEach(() => {}); // "point" in Devanagari is already handled in normalize()
+
+  // Kannada tens in their joining form, as speech services sometimes split them: "ಇಪ್ಪತ್ತ ಎರಡು", "ಐವತ್ ಎಂಟು"
+  for (const [w, tv] of Object.entries(KN_TENS)) { TENS[w.slice(0, -1)] = tv; TENS[w.slice(0, -2)] = tv; }
+  for (const [st, tv] of Object.entries(KN_ROMAN_TENS)) { TENS[st] = tv; TENS[st + 'a'] = tv; }
+
   const basicValue = t => (ONES[t] !== undefined ? ONES[t] : TENS[t] !== undefined ? TENS[t] : null);
+
+  // Near-spelling match for number words in Indian scripts ("ಇಪ್ಪತೆರಡು" → ಇಪ್ಪತ್ತೆರಡು, "बाइस" → बाईस).
+  let INDIC_NUMBER_WORDS = null;
+  function fuzzyNumber(t) {
+    // only longer words: short ones like ಇತ್ತು ("was") or ಮತ್ತು ("and") are one letter away from ಹತ್ತು (10)
+    if (t.length < 7 || /[a-z0-9]/.test(t) || !/[\u0900-\u097F\u0C80-\u0CFF]/.test(t)) return null;
+    if (!INDIC_NUMBER_WORDS) {
+      INDIC_NUMBER_WORDS = [];
+      for (const dict of [ONES, TENS]) for (const [w, v] of Object.entries(dict)) if (/[\u0900-\u097F\u0C80-\u0CFF]/.test(w) && w.length >= 3) INDIC_NUMBER_WORDS.push([w, v, dict === ONES ? 'o' : 't']);
+    }
+    let best = null, second = 0;
+    for (const [w, v, k] of INDIC_NUMBER_WORDS) {
+      if (Math.abs(w.length - t.length) > 2) continue;
+      const sc = 1 - levDist(w, t) / Math.max(w.length, t.length);
+      if (!best || sc > best.sc) { if (best && best.v !== v) second = Math.max(second, best.sc); best = { sc, v, k }; }
+      else if (v !== best.v) second = Math.max(second, sc);
+    }
+    return best && best.sc >= 0.8 && best.sc - second >= 0.05 ? best : null;
+  }
+  function levDist(a, b) {
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
 
   /**
    * Kannada number words that carry extra endings:
@@ -112,6 +167,7 @@
   /** Replace spoken number words (any of the three languages) with digits. */
   function wordsToDigits(text) {
     const out = [];
+    const ONES_TMP = {}, TENS_TMP = {};
     let cur = null, kind = null, hasHundred = false, frac = null;
     const flushFrac = () => { if (frac) { out.push(String(frac.v)); frac = null; } };
     const flush = () => {
@@ -131,21 +187,25 @@
         hasHundred = true; kind = 'h'; continue;
       }
       flushFrac();
-      const cx = basicValue(t) === null ? complexNumber(t) : null;
+      let cx = basicValue(t) === null && HUNDREDS[t] === undefined ? complexNumber(t) : null;
+      if (!cx && basicValue(t) === null && HUNDREDS[t] === undefined && FRACT[t] === undefined) {
+        const fz = fuzzyNumber(t); // a number word with a small spelling difference
+        if (fz) { if (fz.k === 'o') { ONES_TMP[t] = fz.v; } else { TENS_TMP[t] = fz.v; } }
+      }
       if (cx) {
         if (cx.kind === 'd') { flush(); out.push(String(cx.v)); continue; }
         flush(); cur = cx.v; kind = 't'; hasHundred = true; continue;
       }
-      if (TENS[t] !== undefined) {
-        const v = TENS[t];
+      if (TENS[t] !== undefined || TENS_TMP[t] !== undefined) {
+        const v = TENS[t] !== undefined ? TENS[t] : TENS_TMP[t];
         if (cur === null) cur = v;
         else if (kind === 'h') cur += v;
         else if (kind === 'o' && !hasHundred && cur < 10) { cur = cur * 100 + v; hasHundred = true; } // "one fifty"
         else { flush(); cur = v; }
         kind = 't'; continue;
       }
-      if (ONES[t] !== undefined) {
-        const v = ONES[t];
+      if (ONES[t] !== undefined || ONES_TMP[t] !== undefined) {
+        const v = ONES[t] !== undefined ? ONES[t] : ONES_TMP[t];
         if (cur === null) cur = v;
         else if ((kind === 't' && cur % 10 === 0) || kind === 'h') cur += v;
         else { flush(); cur = v; }
@@ -209,18 +269,18 @@
     bp: ['blood pressure', 'bp', 'b p', 'ಬಿಪಿ', 'ಬಿ ಪಿ', 'ರಕ್ತದೊತ್ತಡ', 'बीपी', 'बी पी', 'ब्लड प्रेशर', 'रक्तचाप'],
     bpSep: ['/', 'by', 'over', 'upon', 'bai', 'ಬೈ', 'ಓವರ್', 'ಬಟ', 'बाय', 'बाई', 'ओवर', 'बटा'],
     hb: ['ಹೆಚ್ಬಿ', 'ಹೆಚ್ ಬಿ', 'haemoglobin', 'hemoglobin', 'himoglobin', 'hb', 'h b', 'ಹಿಮೋಗ್ಲೋಬಿನ್', 'ಹಿಮೋಗ್ಲೊಬಿನ್', 'ಎಚ್ ಬಿ', 'ಎಚ್ಬಿ', 'ಹೆಚ್ ಬಿ', 'हीमोग्लोबिन', 'हिमोग्लोबिन', 'एचबी', 'एच बी', 'खून की मात्रा'],
-    weight: ['weight', 'weigh', 'wajan', 'vajan', 'wazan', 'tooka', 'ತೂಕ', 'वजन', 'वज़न'],
+    weight: ['weight', 'weigh', 'wajan', 'vajan', 'wazan', 'tooka', 'ತೂಕ', 'वजन', 'वज़न', 'वेट', 'ವೇಟ್', 'ವೈಟ್'],
     kg: ['kgs', 'kg', 'kilograms', 'kilogram', 'kilos', 'kilo', 'ಕೆಜಿ', 'ಕೆ ಜಿ', 'ಕಿಲೋ', 'ಕಿಲೊ', 'किलो', 'केजी', 'के जी'],
-    month: ['months', 'month', 'tingalu', 'tingal', 'ತಿಂಗಳ', 'mahine', 'mahina', 'maheene', 'maheena', 'महीन', 'महिन', 'मास'],
+    month: ['months', 'month', 'tingalu', 'tingal', 'ತಿಂಗಳ', 'mahine', 'mahina', 'maheene', 'maheena', 'महीन', 'महिन', 'मास', 'मंथ', 'ಮಂತ್'],
     ordinal: ['st', 'nd', 'rd', 'th', 'ನೇ', 'वें', 'वाँ', 'वां', 'वीं', 'वा'],
-    next: ['next', 'follow up', 'mundina', 'ಮುಂದಿನ', 'agla', 'agli', 'agle', 'अगला', 'अगली', 'अगले', 'फॉलो अप'],
-    dateWord: ['tareekh', 'tarikh', 'tarik', 'date', 'ತಾರೀಖು', 'ತಾರೀಖ', 'ತಾರೀಕು', 'तारीख', 'तारीख़', 'तारीक'],
-    days: ['days', 'day', 'dina', 'ದಿನ', 'din', 'दिन'],
+    next: ['next', 'follow up', 'mundina', 'ಮುಂದಿನ', 'agla', 'agli', 'agle', 'अगला', 'अगली', 'अगले', 'फॉलो अप', 'नेक्स्ट', 'ನೆಕ್ಸ್ಟ್'],
+    dateWord: ['डेट', 'ಡೇಟ್', 'tareekh', 'tarikh', 'tarik', 'date', 'ತಾರೀಖು', 'ತಾರೀಖ', 'ತಾರೀಕು', 'तारीख', 'तारीख़', 'तारीक'],
+    days: ['days', 'day', 'dina', 'ದಿನ', 'din', 'दिन', 'डेज़', 'डेज', 'ಡೇಸ್'],
     week: ['next week', 'mundina vaara', 'ಮುಂದಿನ ವಾರ', 'agle hafte', 'अगले हफ्ते', 'अगले हफ़्ते', 'अगले सप्ताह'],
-    weekWord: ['weeks', 'week', 'vaara', 'ವಾರ', 'hafte', 'हफ्ते', 'हफ़्ते', 'हफ्ता', 'हफ़्ता', 'सप्ताह'],
+    weekWord: ['वीक्स', 'वीक', 'ವೀಕ್ಸ್', 'ವೀಕ್', 'weeks', 'week', 'vaara', 'ವಾರ', 'hafte', 'हफ्ते', 'हफ़्ते', 'हफ्ता', 'हफ़्ता', 'सप्ताह'],
     dayAfter: ['day after tomorrow', 'naadiddu', 'ನಾಡಿದ್ದು', 'parson', 'parso', 'परसों'],
-    tomorrow: ['tomorrow', 'naale', 'ನಾಳೆ', 'kal', 'कल'],
-    pregnancy: ['pregnant', 'pregnancy', 'garbhini', 'ಗರ್ಭಿಣಿ', 'ಪ್ರೆಗ್ನೆಂಟ್', 'ಪ್ರಗ್ನೆಂಟ್', 'ಪ್ರೆಗ್ನೆನ್ಸಿ', 'गर्भवती', 'प्रेगनेंट', 'प्रेग्नेंट', 'गर्भ', 'anc'],
+    tomorrow: ['tomorrow', 'naale', 'ನಾಳೆ', 'kal', 'कल', 'टुमॉरो', 'टुमारो', 'ಟುಮಾರೋ'],
+    pregnancy: ['प्रेग्नेंट', 'प्रेगनेंट', 'प्रेग्नेन्ट', 'ಪ್ರೆಗ್ನೆಂಟ್', 'pregnant', 'pregnancy', 'garbhini', 'ಗರ್ಭಿಣಿ', 'ಪ್ರೆಗ್ನೆಂಟ್', 'ಪ್ರಗ್ನೆಂಟ್', 'ಪ್ರೆಗ್ನೆನ್ಸಿ', 'गर्भवती', 'प्रेगनेंट', 'प्रेग्नेंट', 'गर्भ', 'anc'],
     newborn: ['newborn', 'new born', 'baby', 'magu', 'ಮಗು', 'ಮಗುವ', 'ಶಿಶು', 'ನವಜಾತ', 'नवजात', 'शिशु', 'बच्चा', 'बच्ची', 'बच्चे', 'baccha', 'bachcha'],
     negation: ['illa', 'ಇಲ್ಲ', 'ಇಲ್ಲಾ', 'nahi', 'nahin', 'नहीं', 'नही', 'not', 'no', 'none', 'absent']
   };
@@ -228,12 +288,12 @@
     'ತುಂಬಾ', 'ಜೋರು', 'ಜೋರಾಗಿ', 'ತೀವ್ರ', 'ಹೆಚ್ಚು', 'बहुत', 'तेज', 'तेज़', 'ज्यादा', 'ज़्यादा', 'तीव्र'];
 
   const SYMPTOMS = {
-    swelling: ['swelling', 'swollen', 'sujan', 'soojan', 'baavu', 'bavu', 'oota', 'सूजन', 'ಊತ', 'ಬಾವು', 'ಊದಿಕೊಂಡ'],
+    swelling: ['स्वेलिंग', 'ಸ್ವೆಲ್ಲಿಂಗ್', 'swelling', 'swollen', 'sujan', 'soojan', 'baavu', 'bavu', 'oota', 'सूजन', 'ಊತ', 'ಬಾವು', 'ಊದಿಕೊಂಡ'],
     bleeding: ['bleeding', 'raktasrava', 'blood going', 'khoon beh', 'ರಕ್ತಸ್ರಾವ', 'ರಕ್ತ ಹೋಗ', 'ಬ್ಲೀಡಿಂಗ್', 'खून बह', 'खून आ', 'रक्तस्राव', 'ब्लीडिंग'],
-    headache: ['headache', 'head ache', 'tale novu', 'talenovu', 'sir dard', 'sar dard', 'sirdard', 'ತಲೆನೋವು', 'ತಲೆ ನೋವು', 'सिरदर्द', 'सिर दर्द', 'सर दर्द', 'सिर में दर्द'],
+    headache: ['हेडेक', 'हेडएक', 'ಹೆಡೇಕ್', 'headache', 'head ache', 'tale novu', 'talenovu', 'sir dard', 'sar dard', 'sirdard', 'ತಲೆನೋವು', 'ತಲೆ ನೋವು', 'सिरदर्द', 'सिर दर्द', 'सर दर्द', 'सिर में दर्द'],
     blurredVision: ['blurred', 'blurry', 'kannu manju', 'dhundhla', 'ಕಣ್ಣು ಮಂಜು', 'ಕಣ್ಣು ಮಸುಕು', 'ಮಸುಕು', 'धुंधला', 'धुंधली'],
     convulsions: ['fits', 'convulsion', 'convulsions', 'seizure', 'jhatke', 'ಫಿಟ್ಸ್', 'ಸೆಳೆತ', 'ಮೂರ್ಛೆ', 'झटके', 'दौरा', 'दौरे', 'मिर्गी'],
-    fever: ['fever', 'jwara', 'jvara', 'bukhar', 'ಜ್ವರ', 'ಫೀವರ್', 'बुखार'],
+    fever: ['फीवर', 'fever', 'jwara', 'jvara', 'bukhar', 'ಜ್ವರ', 'ಫೀವರ್', 'बुखार'],
     reducedMovement: ['reduced movement', 'less movement', 'movement less', 'movement kam', 'not moving', 'halchal kam', 'magu aadtilla',
       'ಮಗು ಆಡುತ್ತಿಲ್ಲ', 'ಚಲನೆ ಕಡಿಮೆ', 'ಮಗು ಚಲಿಸುತ್ತಿಲ್ಲ', 'ಅಲುಗಾಟ ಕಡಿಮೆ', 'हलचल कम', 'हलचल नहीं', 'हिल नहीं', 'कम हिल'],
     notFeeding: ['not feeding', 'not sucking', 'not drinking milk', 'feeding illa', 'haalu kudiyuttilla', 'haalu kudithilla', 'doodh nahi',
@@ -280,9 +340,9 @@
     ['november', 'nov', 'ನವೆಂಬರ್', 'नवंबर'], ['december', 'dec', 'ಡಿಸೆಂಬರ್', 'दिसंबर']
   ];
 
-  const YES = ['ಆಯ್ತು', 'ಆಯಿತು', 'ಹೂ', 'aytu', 'sure', 'go ahead', 'done', 'yes please', 'बिल्कुल', 'हम्म', 'जी हां', 'haudu', 'howdu', 'houdu', 'ಹೌದು', 'ಹೂಂ', 'ಸರಿ', 'sari', 'haan', 'han', 'haa', 'हाँ', 'हां', 'हा', 'जी', 'yes', 'yeah', 'yep',
+  const YES = ['यस', 'ಯೆಸ್', 'ಯಸ್', 'ओके', 'ಆಯ್ತು', 'ಆಯಿತು', 'ಹೂ', 'aytu', 'sure', 'go ahead', 'done', 'yes please', 'बिल्कुल', 'हम्म', 'जी हां', 'haudu', 'howdu', 'houdu', 'ಹೌದು', 'ಹೂಂ', 'ಸರಿ', 'sari', 'haan', 'han', 'haa', 'हाँ', 'हां', 'हा', 'जी', 'yes', 'yeah', 'yep',
     'correct', 'right', 'ok', 'okay', 'ಓಕೆ', 'ओके', 'theek', 'ठीक', 'sahi', 'सही', 'save', 'ಸೇವ್', 'सेव', 'confirm', 'ಮಾಡಿ', 'करो', 'कर दो'];
-  const NO = ['ಬೇಡಾ', 'ಬೇಡ್ವಾ', 'रुको', 'not correct', 'illa', 'ಇಲ್ಲ', 'ಇಲ್ಲಾ', 'beda', 'ಬೇಡ', 'nahi', 'nahin', 'नहीं', 'नही', 'ना', 'no', 'nope', 'wrong', 'galat', 'गलत', 'ತಪ್ಪು', 'tappu', 'cancel'];
+  const NO = ['ಅಲ್ಲ', 'ಅಲ್ಲಾ', 'alla', 'नो', 'ನೋ', 'ಬೇಡಾ', 'ಬೇಡ್ವಾ', 'रुको', 'not correct', 'illa', 'ಇಲ್ಲ', 'ಇಲ್ಲಾ', 'beda', 'ಬೇಡ', 'nahi', 'nahin', 'नहीं', 'नही', 'ना', 'no', 'nope', 'wrong', 'galat', 'गलत', 'ತಪ್ಪು', 'tappu', 'cancel'];
   const NOT_MEASURED = ['not measured', 'not done', 'not checked', "don't know", 'dont know', 'not known', 'skip', 'maadilla', 'gottilla',
     'ಮಾಡಿಲ್ಲ', 'ನೋಡಿಲ್ಲ', 'ಗೊತ್ತಿಲ್ಲ', 'ಸ್ಕಿಪ್', 'pata nahi', 'पता नहीं', 'नहीं किया', 'नहीं नापा', 'नहीं देखा', 'स्किप', 'illa', 'ಇಲ್ಲ', 'nahi', 'नहीं'];
 
@@ -524,6 +584,22 @@
   function tokensHave(s, list) { return list.some(w => findAll(s, w).length > 0); }
   function isNo(text) { const s = normalize(text); return tokensHave(s, NO); }
   function isYes(text) { const s = normalize(text); return !isNo(text) && tokensHave(s, YES); }
+  const CHANGE = ['modify', 'change', 'edit', 'update', 'correction', 'badlo', 'badal', 'badalna', 'sudhar',
+    'बदल', 'मॉडिफाई', 'मोडिफाई', 'चेंज', 'एडिट', 'सुधार', 'सही करो',
+    'ಬದಲಾಯಿಸ', 'ಬದಲಿಸ', 'ಬದಲಾವಣೆ', 'ಸರಿಪಡಿಸ', 'ಮಾಡಿಫೈ', 'ಚೇಂಜ್', 'ಎಡಿಟ್'];
+  /** "modify", "बदलना है", "ಬದಲಾಯಿಸಿ" – she wants to change something before saving. */
+  function isChange(text) { return tokensHave(normalize(text), CHANGE); }
+  /** Which register field a correction names, even without a value ("वजन" → weight). */
+  function mentionedField(text) {
+    const s = normalize(text);
+    if (hasAny(s, KW.bp)) return 'bp';
+    if (hasAny(s, KW.hb)) return 'hb';
+    if (hasAny(s, KW.weight) || hasAny(s, KW.kg)) return 'weight';
+    if (hasAny(s, KW.next) || hasAny(s, KW.dateWord) || hasAny(s, ['visit', 'विज़िट', 'विजिट', 'ಭೇಟಿ', 'checkup', 'चेकअप', 'ಚೆಕಪ್'])) return 'nextVisit';
+    if (hasAny(s, KW.month)) return 'pregnancyMonth';
+    if (hasAny(s, ['vaccine', 'टीका', 'ಲಸಿಕೆ'])) return 'vaccines';
+    return null;
+  }
   function isNotMeasured(text) {
     const s = normalize(text);
     return tokensHave(s, NOT_MEASURED) && !/\d/.test(s);
@@ -600,11 +676,26 @@
       if (!m) continue;
       let n = m[1];
       if (stop.includes(n.toLowerCase())) continue;
-      n = n.replace(/ಅವರ$/, '').replace(/([ಿೀ])ಯ$/, '$1').replace(/ಳ$/, '');
+      n = n.replace(/ಅವರ$/, '').replace(/([ಿೀ])ಯ$/, '$1').replace(/ಾಳ$/, 'ಾ');
       if (n.length < 2 || /\d/.test(n)) continue;
       return /^[a-z]/i.test(n) ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : n;
     }
     return null;
+  }
+
+  /**
+   * A corrected name inside an answer: "ಅಲ್ಲ, ಪರಿಮಳ", "नहीं, उसका नाम परिमला है", "No, it's Parimala" → the name.
+   * Yes/no words, fillers and numbers are dropped; the last word left is the name.
+   */
+  const NAME_FILLERS = ['ಅಲ್ಲ', 'ಅಲ್ಲಾ', 'ಇಲ್ಲ', 'ಹೌದು', 'ಅವರ', 'ಅವಳ', 'ಅವಳು', 'ಹೆಸರು', 'ಅದು', 'ಇದು', 'ಸರಿ', 'ಮನೆಗೆ', 'ಹೋಗಿದ್ದೆ',
+    'नहीं', 'नही', 'ना', 'हाँ', 'हां', 'उसका', 'उनका', 'नाम', 'है', 'हैं', 'यह', 'वो', 'जी', 'के', 'घर', 'गई',
+    'no', 'not', 'its', "it's", 'it', 'is', 'her', 'name', 'the', 'yes', 'wrong', 'correct', 'alla', 'illa', 'nahi', 'naam', 'hai', 'haan', 'ka', 'uska'];
+  function nameFromAnswer(text) {
+    const words = String(text || '').toLowerCase().replace(/[,.!?।"“”]/g, ' ').split(/\s+/).filter(Boolean)
+      .filter(w => !NAME_FILLERS.includes(w) && !/\d/.test(w) && w.length >= 2 && !isYes(w) && !isNo(w) && basicValue(w) === null);
+    if (!words.length || words.length > 4) return null;
+    const n = words[words.length - 1].replace(/ಅವರ$/, '').replace(/([ಿೀ])ಯ$/, '$1').replace(/ಾಳ$/, 'ಾ');
+    return /^[a-z]/.test(n) ? n.charAt(0).toUpperCase() + n.slice(1) : n;
   }
 
   /** Answer to "Lakshmi of Hosahalli or Laxmi of Kodihalli?" */
@@ -624,6 +715,6 @@
 
   return {
     normalize, wordsToDigits, extract, parseFieldAnswer, extractNextVisit, invalidFields, missingFields, hasField,
-    isYes, isNo, isNotMeasured, matchBeneficiaries, resolvePerson, pickBetween, guessName, similarity, ymd, RANGES, REQUIRED
+    isYes, isNo, isNotMeasured, isChange, mentionedField, nameFromAnswer, matchBeneficiaries, resolvePerson, pickBetween, guessName, similarity, ymd, RANGES, REQUIRED
   };
 });

@@ -305,8 +305,17 @@
         rejected.add(b.id); // "Meera", not "Meena": try the next match, else treat as a new person
         continue;
       }
-      // nobody in her list matches → offer to add the person she named
-      if (await askYesNo(t.newPerson(spokenName))) return registerPerson(spokenName);
+      // nobody in her list matches → offer to add the person she named.
+      // She can also correct the name right here: "ಅಲ್ಲ, ಪರಿಮಳ" → check the list for ಪರಿಮಳ, then offer ಪರಿಮಳ.
+      const r = await ask(t.newPerson(spokenName), 'yesno', { manualNow: attempt >= 3 });
+      const rt = r.text || '';
+      const corrected = rt ? P.nameFromAnswer(rt) : null;
+      if (corrected && (!spokenName || corrected.toLowerCase() !== String(spokenName).toLowerCase())) {
+        spokenName = corrected; src = corrected; draft.transcript.push(rt);
+        continue;
+      }
+      if (r.yes === true || (r.yes === undefined && P.isYes(rt))) return registerPerson(spokenName);
+      if (!(r.yes === false || P.isNo(rt))) continue; // not understood: ask again
       const again = await ask(t.whoVisited, 'person', { manualNow: attempt >= 1 });
       if (again.pick) { setPersonChip(again.pick); return again.pick; }
       if (again.newPerson) return registerPerson(spokenName);
@@ -410,11 +419,17 @@
       const r = await ask(readback() + ' ' + t.shallSave, 'confirm', { manualNow: round >= 2 });
       if (r.save) return;
       const tx = r.text || '';
-      if (!r.change && await applyCorrection(tx)) continue;
-      if (!r.change && P.isYes(tx)) return;
-      if (r.change || P.isNo(tx)) {
+      const wantsChange = r.change || P.isChange(tx);
+      // new values in the answer ("No, BP 140 by 90" or "बदलें, वजन पचपन किलो") are applied straight away
+      if (await applyCorrection(tx)) continue;
+      if (!wantsChange && P.isYes(tx)) return;
+      if (wantsChange || P.isNo(tx)) {
         const c = await ask(t.whatChange, 'free');
-        if (!(await applyCorrection(c.text || ''))) await say(t.notUnderstood);
+        const ct = c.text || '';
+        if (await applyCorrection(ct)) continue;
+        const f = P.mentionedField(ct); // she named the field but not the value: ask for it
+        if (f) { await askField(f); continue; }
+        await say(t.notUnderstood);
         continue;
       }
       await say(t.notUnderstood);
@@ -449,8 +464,8 @@
         clearField(f); renderForm();
         await askField(f, t.outOfRange(t.field[f], heard));
       }
-      // follow-up questions: one at a time, max three
-      for (const f of P.missingFields(draft.fields, draft.type).slice(0, 3)) await askField(f);
+      // follow-up questions: one at a time, every required field that is still missing (at most four)
+      for (const f of P.missingFields(draft.fields, draft.type)) await askField(f);
       P.missingFields(draft.fields, draft.type).forEach(addNotRecorded);
 
       await confirmLoop();
