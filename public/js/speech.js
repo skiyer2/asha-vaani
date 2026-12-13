@@ -15,7 +15,7 @@
 
   function init(config) {
     S.config = config || {};
-    if (S.config.sarvam && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) S.mode = 'sarvam';
+    if (S.config.sarvam && !S.preferBrowser && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) S.mode = 'sarvam';
     else if (SR) S.mode = 'browser';
     else S.mode = 'none';
     return S.mode;
@@ -113,7 +113,7 @@
         S.onLevel && S.onLevel(Math.min(1, rms / threshold / 2));
       };
       src.connect(proc); proc.connect(ctx.destination);
-      const timer = silenceWatch(st, Object.assign({ endSilenceMs: 1800, maxMs: 30000 }, opts), finish);
+      const timer = silenceWatch(st, Object.assign({ endSilenceMs: 1800 }, opts, { maxMs: 28000 }), finish);
       active = { stop: finish };
     });
   }
@@ -157,7 +157,8 @@
         const r = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang: code }) });
         const j = await r.json();
         if (!r.ok) throw new Error(j.detail || j.error);
-        return await playB64(j.audio, j.mime);
+        for (const a of (j.audios || [j.audio])) { if (S.muted) break; await playB64(a, j.mime); } // long replies come in parts
+        return;
       } catch (e) { S.lastError = e.message; S.sarvamTTS = false; }
     }
     return speakBrowser(text, code);

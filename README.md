@@ -135,7 +135,7 @@ See [`.env.example`](.env.example). All are optional.
 | Variable | Default | Purpose |
 |---|---|---|
 | `SARVAM_API_KEY` | – | Enables Sarvam speech-to-text and voices |
-| `SARVAM_STT_MODEL` / `SARVAM_TTS_MODEL` / `SARVAM_TTS_SPEAKER` | `saarika:v2.5` / `bulbul:v2` / `anushka` | Sarvam model choices |
+| `SARVAM_STT_MODEL` / `SARVAM_TTS_MODEL` / `SARVAM_TTS_SPEAKER` | `saaras:v3` / `bulbul:v3` / `priya` | Sarvam model choices |
 | `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | – / OpenAI / `gpt-4o-mini` | Optional extraction helper |
 | `PORT` | `3000` | Server port |
 

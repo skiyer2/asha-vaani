@@ -34,9 +34,11 @@ const SARVAM_KEY = process.env.SARVAM_API_KEY || '';
 const LLM_KEY = process.env.LLM_API_KEY || '';
 const cfg = {
   sarvamUrl: process.env.SARVAM_BASE_URL || 'https://api.sarvam.ai',
-  sttModel: process.env.SARVAM_STT_MODEL || 'saarika:v2.5',
-  ttsModel: process.env.SARVAM_TTS_MODEL || 'bulbul:v2',
-  ttsSpeaker: process.env.SARVAM_TTS_SPEAKER || 'anushka',
+  sttModel: process.env.SARVAM_STT_MODEL || 'saaras:v3',
+  sttFallbackModel: 'saarika:v2.5',
+  ttsModel: process.env.SARVAM_TTS_MODEL || 'bulbul:v3',
+  ttsSpeaker: process.env.SARVAM_TTS_SPEAKER || 'priya',
+  ttsFallbackModel: 'bulbul:v3',
   llmUrl: (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, ''),
   llmModel: process.env.LLM_MODEL || 'gpt-4o-mini'
 };
@@ -112,25 +114,56 @@ function serveStatic(req, res, urlPath) {
 }
 
 // ---------------------------------------------------------------- optional AI services
-async function sarvamSTT(wav, lang) {
+async function sarvamSTTOnce(wav, lang, model) {
   const form = new FormData();
   form.append('file', new Blob([wav], { type: 'audio/wav' }), 'speech.wav');
-  form.append('model', cfg.sttModel);
+  form.append('model', model);
+  if (model.startsWith('saaras')) form.append('mode', 'transcribe'); // keep the spoken language, as the docs recommend
   form.append('language_code', lang || 'unknown');
   const r = await fetch(cfg.sarvamUrl + '/speech-to-text', { method: 'POST', headers: { 'api-subscription-key': SARVAM_KEY }, body: form, signal: AbortSignal.timeout(20000) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error('Sarvam STT ' + r.status + ': ' + JSON.stringify(j).slice(0, 200));
-  return { transcript: j.transcript || '', language: j.language_code || lang };
+  if (!r.ok) { const e = new Error('Sarvam STT ' + r.status + ': ' + JSON.stringify(j).slice(0, 200)); e.status = r.status; throw e; }
+  return { transcript: j.transcript || '', language: j.language_code || lang, model };
 }
-async function sarvamTTS(text, lang) {
+async function sarvamSTT(wav, lang) {
+  try { return await sarvamSTTOnce(wav, lang, cfg.sttModel); }
+  catch (e) {
+    // a model name Sarvam no longer accepts → try the older model once (a bad key is not retried)
+    if (e.status && e.status !== 401 && e.status !== 403 && e.status < 500 && cfg.sttModel !== cfg.sttFallbackModel) {
+      console.warn(e.message, '→ retrying with', cfg.sttFallbackModel);
+      return sarvamSTTOnce(wav, lang, cfg.sttFallbackModel);
+    }
+    throw e;
+  }
+}
+async function sarvamTTSOnce(text, lang, model, speaker) {
+  const body = { text: text.slice(0, 1500), target_language_code: lang, model };
+  if (speaker) body.speaker = speaker;
   const r = await fetch(cfg.sarvamUrl + '/text-to-speech', {
     method: 'POST', headers: { 'api-subscription-key': SARVAM_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: text.slice(0, 1500), target_language_code: lang, speaker: cfg.ttsSpeaker, model: cfg.ttsModel }),
-    signal: AbortSignal.timeout(20000)
+    body: JSON.stringify(body), signal: AbortSignal.timeout(20000)
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.audios || !j.audios[0]) throw new Error('Sarvam TTS ' + r.status + ': ' + JSON.stringify(j).slice(0, 200));
-  return { audio: j.audios[0], mime: 'audio/wav' };
+  if (!r.ok || !j.audios || !j.audios[0]) { const e = new Error('Sarvam TTS ' + r.status + ': ' + JSON.stringify(j).slice(0, 200)); e.status = r.status; throw e; }
+  return { audios: j.audios, audio: j.audios[0], mime: 'audio/wav' };
+}
+let ttsWorking = null; // the model/voice that last worked, so a retired name is only tried once
+async function sarvamTTS(text, lang) {
+  if (ttsWorking) return sarvamTTSOnce(text, lang, ttsWorking.model, ttsWorking.speaker);
+  try {
+    const out = await sarvamTTSOnce(text, lang, cfg.ttsModel, cfg.ttsSpeaker);
+    ttsWorking = { model: cfg.ttsModel, speaker: cfg.ttsSpeaker };
+    return out;
+  } catch (e) {
+    // a retired model or unknown voice name → current model with Sarvam's default voice (a bad key is not retried)
+    if (e.status && e.status !== 401 && e.status !== 403 && e.status < 500) {
+      console.warn(e.message, '→ retrying with', cfg.ttsFallbackModel, 'and the default voice');
+      const out = await sarvamTTSOnce(text, lang, cfg.ttsFallbackModel, null);
+      ttsWorking = { model: cfg.ttsFallbackModel, speaker: null };
+      return out;
+    }
+    throw e;
+  }
 }
 const LLM_PROMPT = `You convert an ASHA health worker's spoken visit note (Kannada, Hindi, English or mixed, possibly mis-transcribed) into JSON.
 Return ONLY a JSON object with any of these keys you are confident about (omit unknown keys, never guess numbers):
@@ -234,7 +267,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'method not allowed' });
     return serveStatic(req, res, url.pathname);
   } catch (e) {
-    console.error(req.method, url.pathname, e.message);
+    console.error(req.method, url.pathname, e.message); // e.g. a wrong Sarvam key shows here
     send(res, 502, { error: 'request failed', detail: e.message });
   }
 });

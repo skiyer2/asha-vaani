@@ -602,6 +602,7 @@
     $('typeLabel').textContent = t.ui.typeInstead; $('typeSend').textContent = t.ui.send;
     $('newVisitBtn').textContent = '🎙 ' + t.ui.newVisit; $('homeBtn').textContent = t.ui.home; $('cancelVisit').textContent = t.ui.cancel;
     renderSamples(); setMic('idle'); renderHome(); renderForm();
+    if (typeof renderSync === 'function') renderSync(ST.status()); // badge follows the language at once
   }
   const SAMPLES = {
     kn: ['ಲಕ್ಷ್ಮಿ ಮನೆಗೆ ಹೋಗಿದ್ದೆ, 7 ತಿಂಗಳು ಪ್ರೆಗ್ನೆಂಟ್, ಬಿಪಿ 150 ಬೈ 100, ಕಾಲು ಬಾವು ಇದೆ, ಐರನ್ ಟ್ಯಾಬ್ಲೆಟ್ ಕೊಟ್ಟೆ, ಮುಂದಿನ ಚೆಕಪ್ 20ನೇ ತಾರೀಖು',
@@ -645,6 +646,7 @@
   $('langSel').addEventListener('change', e => { lang = e.target.value; ST.saveSettings({ lang }); applyLang(); });
   $('muteChk').addEventListener('change', e => { SP.S.muted = e.target.checked; ST.saveSettings({ muted: e.target.checked }); if (e.target.checked) SP.stopSpeaking(); renderEngineNote(); });
   $('offlineChk').addEventListener('change', e => ST.setForceOffline(e.target.checked));
+  $('browserSttChk').addEventListener('change', e => { SP.S.preferBrowser = e.target.checked; ST.saveSettings({ browserStt: e.target.checked }); SP.init(config); renderEngineNote(); toast(e.target.checked ? 'Listening with the browser' : 'Listening with Sarvam'); });
   $('resetBtn').addEventListener('click', async () => {
     ST.resetLocal();
     await fetch('/api/reset', { method: 'POST' }).catch(() => {});
@@ -665,6 +667,9 @@
     SP.S.muted = !!s.muted || /[?&]mute=1/.test(location.search);
     $('muteChk').checked = SP.S.muted;
     try { config = Object.assign(config, await (await fetch('/api/config')).json()); } catch (e) { /* offline: defaults */ }
+    SP.S.preferBrowser = !!s.browserStt;
+    $('browserSttChk').checked = SP.S.preferBrowser;
+    $('browserSttWrap').hidden = !config.sarvam;
     SP.init(config);
     applyLang();
     renderSync(ST.status());
